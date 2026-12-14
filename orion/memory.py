@@ -205,6 +205,14 @@ class Memory:
                 db.execute("UPDATE agent_jobs SET state='pending',code='reapproval_required' WHERE state='approved'")
                 db.execute("UPDATE agent_control SET stopped=1")
                 db.execute("PRAGMA user_version = 8")
+            if version < 9:
+                db.execute("CREATE TABLE runtime_state (id INTEGER PRIMARY KEY CHECK(id=1), owner TEXT NOT NULL DEFAULT '', pid INTEGER NOT NULL DEFAULT 0, heartbeat TEXT NOT NULL DEFAULT '', ticks INTEGER NOT NULL DEFAULT 0, jobs INTEGER NOT NULL DEFAULT 0, errors INTEGER NOT NULL DEFAULT 0)")
+                db.execute("INSERT INTO runtime_state(id) VALUES (1)")
+                db.execute("CREATE TABLE runtime_services (name TEXT PRIMARY KEY, enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)))")
+                db.executemany("INSERT INTO runtime_services(name) VALUES (?)",[(n,) for n in ('queue','reminders','probe')])
+                db.execute("CREATE TABLE devices (name TEXT PRIMARY KEY, capabilities TEXT NOT NULL, label TEXT NOT NULL)")
+                db.execute("CREATE TABLE local_tools (name TEXT PRIMARY KEY, target TEXT NOT NULL)")
+                db.execute("PRAGMA user_version = 9")
             validate_schema(db, SCHEMA_VERSION)
 
     def connect(self):

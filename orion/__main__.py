@@ -23,6 +23,7 @@ from .cognition import CognitiveEngine, describe
 from .planning import Orchestrator
 from .gateway import ModelPlanner
 from .reflection import reflect
+from .runtime import run as run_runtime
 
 
 def printable(text):
@@ -47,12 +48,16 @@ def main(argv=None):
     modes.add_argument("--workflow", type=Path, help="Execute a JSON array of commands atomically")
     modes.add_argument("--command", help="Execute one command and exit")
     modes.add_argument("--rpc", action="store_true", help="Read one bounded JSON request from stdin; no network")
+    modes.add_argument("--runtime",action="store_true",help="Run bounded foreground built-in services")
     modes.add_argument("--queue-worker", action="store_true", help="Drain at most 20 approved local jobs, then exit")
     modes.add_argument("--watch", action="store_true", help="Poll due reminders while foreground process runs")
     modes.add_argument("--backup", type=Path, metavar="NEW_FILE", help="Snapshot current database")
     modes.add_argument("--recover-from", type=Path, metavar="BACKUP", help="Recover into a new --db file")
     parser.add_argument("--json", action="store_true", help="Structured output (requires --command)")
+    parser.add_argument("--cycles",type=int,default=None,help="Runtime ticks (1–120)")
     args = parser.parse_args(argv)
+    if args.cycles is not None and (not args.runtime or not 1<=args.cycles<=120):
+        parser.error("--cycles requires --runtime and 1–120 ticks")
     if args.json and args.command is None and args.workflow is None and args.ask is None:
         parser.error("--json requires --command, --workflow or --ask")
     if args.request_id is not None and args.workflow is None and args.ask is None:
@@ -61,7 +66,7 @@ def main(argv=None):
         parser.error("--dry-run requires --ask or --workflow without approval/request ID")
     if args.approve is not None and args.ask is None:
         parser.error("--approve requires --ask")
-    if args.provider != "rules" and (not args.model or any((args.command is not None,args.workflow is not None,args.watch,args.queue_worker,args.rpc,args.backup,args.recover_from))):
+    if args.provider != "rules" and (not args.model or any((args.command is not None,args.workflow is not None,args.watch,args.queue_worker,args.rpc,args.runtime,args.backup,args.recover_from))):
         parser.error("Model provider requires --model and --ask or interactive mode")
     if args.provider == "rules" and args.model is not None:
         parser.error("--model requires a model provider")
@@ -84,6 +89,9 @@ def main(argv=None):
         planner = Orchestrator(ModelPlanner(args.provider,args.model,CognitiveEngine(core).available_tools())) if args.provider!="rules" else Orchestrator()
     except ValueError:
         parser.exit(1,"Invalid model configuration or missing API key.\n")
+    if args.runtime:
+        return run_runtime(core,cycles=args.cycles or 20,interval=min(settings.poll_seconds,30),
+                           emit=lambda text:print(printable(text),flush=True))
     if args.rpc:
         result=dispatch(core,sys.stdin.buffer.read(MAX_REQUEST+1))
         print(json.dumps(result,ensure_ascii=True))

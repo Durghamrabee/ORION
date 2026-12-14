@@ -19,6 +19,8 @@ from .contracts import Result, failure, task_id, valid_key, page, offset_for
 from .strategy import StrategyCommands
 from .executive import ExecutiveCommands
 from .autonomy import AutonomyCommands
+from .registry import RegistryCommands
+from .runtime import RuntimeCommands
 from .scheduler import now_utc, parse_due, utc_stamp, reminder_line
 
 
@@ -102,6 +104,18 @@ COMMANDS = MappingProxyType({
     "queue-run": Command("write","queue-run","_queue_run"),
     "queue-schedule": Command("write","queue-schedule PRIORITY REQUEST_ID START END JSON_ARRAY","_queue_schedule"),
     "queue-retry": Command("write","queue-retry FAILED_ID NEW_REQUEST_ID","_queue_retry"),
+    "service-set": Command("write","service-set NAME on|off","_service_set"),
+    "runtime-status": Command("read","runtime-status","_runtime_status"),
+    "runtime-recover": Command("write","runtime-recover --confirm","_runtime_recover"),
+    "telemetry": Command("read","telemetry","_telemetry"),
+    "device-add": Command("write","device-add NAME CAP1,CAP2 LABEL","_device_add"),
+    "devices": Command("read","devices [PAGE]","_devices"),
+    "device-show": Command("read","device-show NAME","_device_show"),
+    "device-remove": Command("delete","device-remove NAME --confirm","_device_remove"),
+    "tool-register": Command("write","tool-register NAME READ_TARGET","_tool_register"),
+    "tools-local": Command("read","tools-local","_tools_local"),
+    "tool-call": Command("read","tool-call NAME","_tool_call"),
+    "tool-remove": Command("delete","tool-remove NAME --confirm","_tool_remove"),
 })
 DEFAULT_PERMISSIONS = frozenset({"read", "write", "delete"})
 ALIASES = MappingProxyType({
@@ -128,19 +142,21 @@ ALIASES = MappingProxyType({
     "طابور": "queue-list", "حالة-الطابور": "queue-status", "اوقف-الطابور": "queue-stop",
     "شغل-الطابور": "queue-resume", "نفذ-الطابور": "queue-run",
     "جدول-عملية": "queue-schedule", "اعد-عملية": "queue-retry",
+    "خدمة": "service-set", "حالة-التشغيل": "runtime-status", "قياسات": "telemetry",
+    "جهاز": "device-add", "الاجهزة": "devices", "عرض-جهاز": "device-show", "ادوات-محلية": "tools-local",
 })
 
 
 
 
-class Core(StrategyCommands, ExecutiveCommands, AutonomyCommands):
+class Core(StrategyCommands, ExecutiveCommands, AutonomyCommands, RegistryCommands, RuntimeCommands):
     def __init__(self, memory, permissions: FrozenSet[str] = DEFAULT_PERMISSIONS, *, plugins=None, events=None, clock=now_utc, denied=(), vault=None):
         self.memory = memory
         self.plugins = PluginManager(plugins)
         self.events = events if events is not None else EventBus()
         self.clock = clock
         self.policy = Policy(frozenset(permissions), frozenset(denied))
-        if not self.policy.denied <= COMMANDS.keys() | {"workflow", "context-set", "context-read", "cognitive"}:
+        if not self.policy.denied <= COMMANDS.keys() | {"workflow", "context-set", "context-read", "cognitive", "runtime"}:
             raise ValueError("Unknown denied command")
         self.permissions = self.policy.permissions
         self.vault = vault

@@ -103,6 +103,8 @@ class ExpansionTests(unittest.TestCase):
         self.approve()
         self.core.execute("queue-resume --confirm")
         with self.core.memory.transaction() as store:
+            for table in ("runtime_state","runtime_services","devices","local_tools"):
+                store.db.execute("DROP TABLE "+table)
             store.db.execute("ALTER TABLE agent_jobs DROP COLUMN not_before")
             store.db.execute("ALTER TABLE agent_jobs DROP COLUMN not_after")
             store.db.execute("ALTER TABLE agent_jobs DROP COLUMN approval_until")

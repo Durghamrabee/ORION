@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 — Operating Runtime
+- Explicit foreground service supervisor with ownership fencing, heartbeat and manual crash recovery.
+- Fixed child-process IPC health probe, queue/reminder services and persistent telemetry counters.
+- Declarative device registry and dynamic read-only tool aliases with policy rechecks.
+- Runtime status/telemetry via local JSON protocol; schema v9 and recovery regression tests.
+
 ## 0.1.9 — Timed execution and integration
 - Scheduled execution windows and expiring approvals; failed-job copy requires fresh approval.
 - Versioned local stdin JSON adapter with exact plan round-trip, no network listener.

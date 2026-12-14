@@ -35,6 +35,8 @@ def dispatch(core,raw):
             raise ValueError("Unsupported protocol")
         engine=CognitiveEngine(core)
         method=data.get("method")
+        if method in {"runtime-status","telemetry"} and set(data)=={"protocol","method"}:
+            return {"protocol":1,**asdict(core.execute(method))}
         if method=="tools" and set(data)=={"protocol","method"}:
             return {"protocol":1,"ok":True,"code":"ok","tools":list(engine.available_tools())}
         if method=="prepare" and set(data)=={"protocol","method","text"}:

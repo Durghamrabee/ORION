@@ -32,6 +32,9 @@ def snapshot(source, destination, *, recovery=False):
                         dst.execute("UPDATE agent_jobs SET state='pending',code='reapproval_required' WHERE state='approved'")
                         if dst.execute("PRAGMA user_version").fetchone()[0]>=8:
                             dst.execute("UPDATE agent_jobs SET approval_until=''")
+                        if dst.execute("PRAGMA user_version").fetchone()[0]>=9:
+                            dst.execute("UPDATE runtime_state SET owner='',pid=0,heartbeat='' WHERE id=1")
+                            dst.execute("UPDATE runtime_services SET enabled=0")
         except BaseException:
             destination.unlink(missing_ok=True)
             raise
