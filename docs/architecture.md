@@ -1,4 +1,4 @@
-# ORION v0.1.4 — Engineering design
+# ORION v0.1.5 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -129,3 +129,11 @@ utilization. Benchmark runs are opt-in; concurrent replay regression tests do no
 establish production-scale load limits.
 
 Interactive vault input supports a masked terminal prompt; direct adapter calls still carry plaintext in process memory.
+
+## Cognitive layer
+
+See [Cognitive architecture](cognition.md) for the deterministic planner,
+typed proposal contract, bounded tool selection, explicit plan approval,
+atomic write execution and result evaluation. No model provider, external
+tools or general autonomous reasoning is implemented. Existing schema v4
+and direct command interfaces remain compatible.

@@ -118,7 +118,7 @@ class Core:
         self.events = events if events is not None else EventBus()
         self.clock = clock
         self.policy = Policy(frozenset(permissions), frozenset(denied))
-        if not self.policy.denied <= COMMANDS.keys() | {"workflow", "context-set", "context-read"}:
+        if not self.policy.denied <= COMMANDS.keys() | {"workflow", "context-set", "context-read", "cognitive"}:
             raise ValueError("Unknown denied command")
         self.permissions = self.policy.permissions
         self.vault = vault

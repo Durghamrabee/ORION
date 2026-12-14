@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.5 — Cognitive architecture
+- Conservative bilingual intent parsing and multi-step project/briefing plans.
+- Typed planner protocol, tool validation, policy and plugin checks.
+- Write preview and exact plan approval with existing atomic idempotent workflows.
+- Read execution with bounded steps and actual result evaluation.
+- Interactive ask and single-request CLI/JSON; cognitive policy toggle.
+- Cognitive safety, integration and regression tests; schema v4 unchanged.
+
 ## 0.1.4 — Runtime platform
 - Restrictive command policy, bounded sessions and ephemeral context.
 - Atomic workflows with persistent idempotency receipts.

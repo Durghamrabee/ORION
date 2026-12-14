@@ -3,6 +3,7 @@ import argparse
 import getpass
 import warnings
 import json
+import secrets
 import sqlite3
 import time
 import unicodedata
@@ -16,6 +17,7 @@ from .config import Settings
 from .backup import snapshot
 from .vault import Vault
 from .sessions import SessionManager
+from .cognition import CognitiveEngine, describe
 
 
 def printable(text):
@@ -30,8 +32,10 @@ def main(argv=None):
     parser.add_argument("--read-only", action="store_true", help="Deny user data writes; audit still writes.")
     parser.add_argument("--config", type=Path, help="Trusted local JSON configuration")
     parser.add_argument("--vault-key-file", type=Path, help="Optional local encryption key file")
-    parser.add_argument("--request-id", help="Idempotency key for --workflow")
+    parser.add_argument("--request-id", help="Idempotency key for --workflow or approved --ask")
+    parser.add_argument("--approve", help="Exact plan fingerprint for --ask")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--ask", help="Plan a bilingual request; preview only unless --approve is supplied for writes")
     modes.add_argument("--workflow", type=Path, help="Execute a JSON array of commands atomically")
     modes.add_argument("--command", help="Execute one command and exit")
     modes.add_argument("--watch", action="store_true", help="Poll due reminders while foreground process runs")
@@ -39,10 +43,12 @@ def main(argv=None):
     modes.add_argument("--recover-from", type=Path, metavar="BACKUP", help="Recover into a new --db file")
     parser.add_argument("--json", action="store_true", help="Structured output (requires --command)")
     args = parser.parse_args(argv)
-    if args.json and args.command is None and args.workflow is None:
-        parser.error("--json requires --command or --workflow")
-    if args.request_id is not None and args.workflow is None:
-        parser.error("--request-id requires --workflow")
+    if args.json and args.command is None and args.workflow is None and args.ask is None:
+        parser.error("--json requires --command, --workflow or --ask")
+    if args.request_id is not None and args.workflow is None and args.ask is None:
+        parser.error("--request-id requires --workflow or --ask")
+    if args.approve is not None and args.ask is None:
+        parser.error("--approve requires --ask")
     try:
         settings = Settings.load(args.config)
         permissions = settings.permissions & {"read"} if args.read_only else settings.permissions
@@ -58,6 +64,21 @@ def main(argv=None):
         core = Core(memory, permissions, plugins=settings.plugins, denied=settings.denied, vault=vault)
     except (OSError, sqlite3.Error, ValueError):
         parser.exit(1, "Cannot initialize or copy local database/config. Check paths, permissions and schema.\n")
+    if args.ask is not None:
+        engine = CognitiveEngine(core)
+        outcome = engine.prepare(args.ask)
+        if outcome.ok:
+            if outcome.plan.requires_approval and args.approve is None and args.request_id is None:
+                pass  # Preview; no mutation.
+            else:
+                outcome = engine.execute(outcome.plan, approval=args.approve, request_id=args.request_id)
+        if args.json:
+            print(json.dumps(asdict(outcome), ensure_ascii=True))
+        else:
+            print(printable(outcome.text))
+            if outcome.code == "planned":
+                print(printable(describe(outcome.plan)))
+        return 0 if outcome.ok else 1
     if args.workflow is not None:
         try:
             with args.workflow.open("rb") as stream:
@@ -89,7 +110,7 @@ def main(argv=None):
         return 0 if result.ok else 1
     sessions = SessionManager(core, ttl=86400)
     sid = sessions.open(permissions)
-    print("ORION / Ω — type help or exit; context-set KEY VALUE / context-read")
+    print("ORION / Ω — type help or exit; ask REQUEST; context-set KEY VALUE / context-read")
     while True:
         try:
             raw = input("orion> ")
@@ -110,6 +131,26 @@ def main(argv=None):
                     print("Cannot hide input; use a trusted interactive terminal.")
                     continue
                 print(printable(sessions.execute(sid, "vault-put " + parts[1] + " " + value).text))
+            elif parts and parts[0].casefold() in {"ask", "اسأل"}:
+                request = raw.strip().split(maxsplit=1)
+                if len(request) != 2:
+                    print("ask REQUEST")
+                    continue
+                engine = CognitiveEngine(core)
+                outcome = engine.prepare(request[1])
+                if outcome.ok:
+                    plan = outcome.plan
+                    if plan.requires_approval:
+                        print(printable(describe(plan)))
+                        confirmation = input("Type YES to execute this exact plan: ")
+                        if confirmation != "YES":
+                            print("Cancelled; nothing executed.")
+                            continue
+                        outcome = engine.execute(plan, approval=plan.fingerprint,
+                                                 request_id=secrets.token_urlsafe(24))
+                    else:
+                        outcome = engine.execute(plan)
+                print(printable(outcome.text))
             elif parts and parts[0].casefold() == "context-set":
                 if len(parts) != 3:
                     print("context-set KEY VALUE")

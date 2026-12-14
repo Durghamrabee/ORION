@@ -1,6 +1,6 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.1.4 | Local-first | Private project
+Version 0.1.5 | Local-first | Private project
 
 ORION Core is the first engineering milestone toward a personal assistant.
 This release is a deterministic command-line assistant, not a conversational AI yet.
@@ -182,3 +182,24 @@ Use a trusted terminal. The masked prompt fails closed when echo cannot be disab
 From the installed project root: `python -m benchmarks.core_benchmark --iterations 100`.
 Results are machine-dependent; no production throughput guarantee.
 Schema v4 migrates transactionally; back up before upgrading.
+
+## Cognitive layer (0.1.5)
+
+```sh
+python -m orion --ask "show tasks"
+python -m orion --ask "ملخص اليوم"
+python -m orion --ask "add task Review" --json
+```
+
+Write requests preview the exact plan by default. To approve after review:
+
+```sh
+python -m orion --ask "add task Review" --approve EXACT_FINGERPRINT --request-id UNIQUE_REQUEST_ID --json
+```
+
+Replace the placeholders with the preview fingerprint and a unique request ID
+(16–128 ASCII letters, digits, underscores or hyphens). Reuse the same ID only
+when retrying the same request. In the interactive CLI, enter
+`ask add task Review` or `اسأل اضف مهمة Review`, review the plan and type YES.
+Reads execute immediately; unknown requests ask for clarification.
+See [Cognitive architecture](docs/cognition.md) for supported templates and limits.
