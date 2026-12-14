@@ -1,5 +1,10 @@
 # Changelog
 
+## General-purpose engineering framework
+- Add reusable PLC block scan, exact linear algebra, signals, DC networks, general SISO control, typed telemetry and Boolean equivalence operations.
+- Add Flutter templates, diverse tests and Lean reference semantics with generated conformance checks.
+- Retain project-specific examples as fixtures; no physical device control or arbitrary code execution.
+
 ## ORION Engineering extensions (RC1)
 - Centralize feature-denial catalog and fix lab policy initialization error.
 - Add bounded SymPy/control analysis, PLC simulation, ESP32 telemetry validation and Flutter entries.
