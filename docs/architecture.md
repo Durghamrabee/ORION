@@ -1,4 +1,4 @@
-# ORION v0.1 — Engineering design
+# ORION v0.1.1 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -28,9 +28,27 @@ unknown commands and absent capabilities are denied. Deletion requires an explic
 The --read-only mode blocks note mutations but still writes audit metadata.
 No shell execution, network requests, remote access, or hardware control exists.
 SQLite is NOT encrypted; protect the OS account and do not store passwords or tokens.
-Audit logs are not tamper-proof and have no rotation in v0.1. SQL values are parameterized.
+Audit logs are not tamper-proof. Retention is the latest 1000 entries. SQL values are parameterized. Each command and audit entry share one SQLite transaction; storage failure rolls back both. The read-only capability is a logical policy, not filesystem read-only access.
 Deleting a note is logical deletion, not guaranteed secure erasure.
 Back up the database using SQLite backup or while the application is stopped.
+
+## Core contract
+
+The immutable registry maps canonical command names to handler names, capabilities and usage.
+Aliases are resolved before authorization. Only registered commands may dispatch.
+Result fields: ok, text, code. Codes: ok, invalid, unknown_command, permission_denied,
+not_found, storage_error. The CLI supports --command and --json; remote transport does not exist yet.
+Future adapters must authenticate users separately and assign capabilities server-side.
+Never accept caller-supplied privileges.
+
+## Persistence
+
+Schema v1 adds tasks and uses PRAGMA user_version. Existing v0.1.0 notes and audit entries are retained.
+Schema versions greater than supported are refused. Back up before upgrading.
+Commands use BEGIN IMMEDIATE and a 5-second SQLite lock timeout.
+Note searches are literal Unicode-casefold matches, returning at most 50 keys plus a truncation marker.
+Tasks have monotonic numeric IDs, open/done status and confirmed deletion. Listings are capped at 50;
+there is no pagination or task scheduling yet. No reminders are sent automatically.
 
 ## Acceptance criteria
 - Local startup without API keys.
@@ -47,5 +65,5 @@ v0.5: desktop tools with explicit approval and least privilege.
 Future: vision, scheduling, MQTT/PLC integrations; never allow an LLM to bypass authorization.
 
 ## Known limitations
-CLI only; rule-based command syntax; no multi-user isolation, encryption, scheduler, or voice.
+CLI only; rule-based command syntax; no multi-user isolation, encryption, scheduler, or voice. Audit writes serialize concurrent requests; the current core assumes modest local workloads.
 Phone execution requires a Python environment. Android background execution is not guaranteed.
