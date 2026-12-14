@@ -1,6 +1,6 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.2.1 | Local-first | Private project
+Version 0.2.2 | Local-first | Private project
 
 ORION Core is the first engineering milestone toward a personal assistant.
 This release is a deterministic command-line assistant, not a conversational AI yet.
@@ -260,3 +260,6 @@ Local service supervisor, fixed subprocess IPC probe, device inventory, constrai
 
 ## System integration (0.2.1)
 Opt-in local OS/hardware information, optional psutil CPU/RAM and passive network metrics, fixed PATH application catalog, read-only workspace, console reminders and simulated hardware status. See [system integration](docs/system.md). No hardware control or application launch.
+
+## Desktop interface (0.2.2)
+Run `python -m orion --gui --system`. Optional `--desktop`, `--voice`, `--vision` and local `--speech-model` enable confirmed application launch, offline voice and screen preview/OCR. See [desktop setup](docs/interface.md) for native dependencies and limits.

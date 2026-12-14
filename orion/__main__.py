@@ -47,6 +47,7 @@ def main(argv=None):
     parser.add_argument("--provider",choices=("rules","ollama","openai"),default="rules",help="Opt-in model fallback; OpenAI sends unmatched requests to cloud")
     parser.add_argument("--model",help="Explicit model name for selected provider")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--gui",action="store_true",help="Open the local ORION desktop interface")
     modes.add_argument("--ask", help="Plan a bilingual request; preview only unless --approve is supplied for writes")
     modes.add_argument("--workflow", type=Path, help="Execute a JSON array of commands atomically")
     modes.add_argument("--command", help="Execute one command and exit")
@@ -58,7 +59,15 @@ def main(argv=None):
     modes.add_argument("--recover-from", type=Path, metavar="BACKUP", help="Recover into a new --db file")
     parser.add_argument("--json", action="store_true", help="Structured output (requires --command)")
     parser.add_argument("--cycles",type=int,default=None,help="Runtime ticks (1–120)")
+    parser.add_argument("--desktop",action="store_true",help="Enable confirmed Windows application launch in GUI")
+    parser.add_argument("--voice",action="store_true",help="Enable local microphone and TTS in GUI")
+    parser.add_argument("--vision",action="store_true",help="Enable one-shot local screen preview and OCR in GUI")
+    parser.add_argument("--speech-model",type=Path,help="Extracted local Vosk model directory")
     args = parser.parse_args(argv)
+    if (args.desktop or args.voice or args.vision or args.speech_model is not None) and not args.gui:
+        parser.error("Desktop, voice and vision options require --gui")
+    if args.speech_model is not None and not args.voice:
+        parser.error("--speech-model requires --voice")
     if args.workspace is not None and not args.system:
         parser.error("--workspace requires --system")
     if args.cycles is not None and (not args.runtime or not 1<=args.cycles<=120):
@@ -96,6 +105,10 @@ def main(argv=None):
         planner = Orchestrator(ModelPlanner(args.provider,args.model,CognitiveEngine(core).available_tools())) if args.provider!="rules" else Orchestrator()
     except ValueError:
         parser.exit(1,"Invalid model configuration or missing API key.\n")
+    if args.gui:
+        from .gui import run_gui
+        from .interaction import Interaction
+        return run_gui(core,planner,Interaction(core,desktop=args.desktop,voice=args.voice,vision=args.vision,speech_model=args.speech_model))
     if args.runtime:
         return run_runtime(core,cycles=args.cycles or 20,interval=min(settings.poll_seconds,30),
                            emit=lambda text:print(printable(text),flush=True))

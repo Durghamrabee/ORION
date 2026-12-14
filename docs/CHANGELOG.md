@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 — Desktop interaction
+- Tk command center, exact plan approval, simulation and resource/task views.
+- Opt-in offline microphone transcription, local TTS, Windows fixed app launch, screen preview and local OCR.
+- Fix Windows workspace listing using full lstat; mock adapter tests and virtual-display GUI smoke test.
+- No new schema; native device acceptance pending.
+
 ## 0.2.1 — System integration
 - Opt-in OS/Windows and hardware information, optional psutil resource and passive interface monitoring.
 - Fixed PATH application catalog, bounded read-only text workspace and console notification view.

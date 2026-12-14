@@ -49,7 +49,7 @@ class Workspace:
             for i,entry in enumerate(entries):
                 if i>=SCAN_LIMIT:
                     raise ValueError("Workspace scan limit exceeded")
-                if valid_name(entry.name) and plain_file(entry.stat(follow_symlinks=False)):
+                if valid_name(entry.name) and plain_file(Path(entry.path).lstat()):
                     names.append(entry.name)
         return sorted(names,key=lambda n:(n.casefold(),n))[offset:offset+PAGE_LIMIT+1]
 

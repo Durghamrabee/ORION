@@ -1,4 +1,4 @@
-# ORION v0.2.1 — Engineering design
+# ORION v0.2.2 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -163,3 +163,6 @@ Schema v9 adds service flags, fenced supervisor ownership, telemetry counters an
 
 ## System integration
 See [system integration](system.md). Read-only commands require explicit --system and local policy; file access additionally requires a selected workspace. No new schema, external network requests or model/queue system tools. Hardware status is simulated only.
+
+## Desktop interaction
+Tk front end uses CognitiveEngine and exact-plan approval. Local Interaction is separate from model/workflow/queue tools, with explicit flags and independent policy. See [desktop interface](interface.md). Schema v9 unchanged.

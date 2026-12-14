@@ -15,8 +15,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m pip install -e ".[vault,system]"
+      - run: python -m pip install -e ".[vault,system,vision]"
       - run: python -m compileall -q orion tests
       - run: python -m unittest discover -s tests -v
       - run: python -m benchmarks.core_benchmark --iterations 20
       - run: python -m benchmarks.cognitive_benchmark
+      - name: GUI smoke test on virtual display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth
+          xvfb-run -a env ORION_GUI_SMOKE=1 python -m unittest discover -s tests -p test_interface.py -v
