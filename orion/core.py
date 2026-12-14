@@ -101,6 +101,18 @@ class Core:
         self.events.publish(Event(action, "ok" if result.ok else "rejected", result.code))
         return result
 
+    def poll_due(self):
+        """Read due reminders for a trusted foreground watcher without audit churn."""
+        if not self.plugins.allows("due"):
+            return failure("Plugin disabled.", "plugin_disabled")
+        if "read" not in self.permissions:
+            return failure("Permission denied.", "permission_denied")
+        try:
+            with self.memory.read_transaction() as store:
+                return self._due(store, "", COMMANDS["due"].usage)
+        except (OSError, sqlite3.Error):
+            return failure("Local storage error; reminder poll failed.", "storage_error")
+
     def _dispatch(self, store, raw):
         if (not isinstance(raw, str) or not raw.strip() or len(raw) > 4096
                 or any(unicodedata.category(c) in {"Cc", "Cs"} for c in raw)):

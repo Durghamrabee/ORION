@@ -52,7 +52,7 @@ def main(argv=None):
         previous = None
         try:
             while True:
-                result = core.execute("due")
+                result = core.poll_due()
                 if not result.ok:
                     print(printable(result.text), flush=True)
                     return 1

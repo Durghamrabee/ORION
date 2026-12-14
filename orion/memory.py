@@ -97,6 +97,14 @@ class Memory:
             db.execute("BEGIN IMMEDIATE")
             yield Store(db)
 
+    @contextmanager
+    def read_transaction(self):
+        """Read snapshot for internal monitoring; enforce query-only on connection."""
+        with closing(self.connect()) as db, db:
+            db.execute("PRAGMA query_only=ON")
+            db.execute("BEGIN")
+            yield Store(db)
+
     # Compatibility helpers for local Python callers; Core is the policy boundary.
     def put(self, key, value):
         with self.transaction() as store:

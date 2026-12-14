@@ -93,7 +93,7 @@ python -m orion --watch
 ```
 
 Reminders are one-shot, stored in UTC, and shown until explicitly acknowledged.
-Watch mode polls in the foreground only; stop it with Ctrl+C. It does not send push
+Watch mode polls in the foreground only; stop it with Ctrl+C. Internal polling is query-only and does not fill the audit log. It does not send push
 notifications or run arbitrary commands. Overdue reminders survive shutdown.
 A second CLI session can acknowledge reminders. Lists show at most 50 items;
 acknowledge or delete earlier reminders to reveal additional ones.

@@ -37,7 +37,7 @@ Back up the database using SQLite backup or while the application is stopped.
 The immutable registry maps canonical command names to handler names, capabilities and usage.
 Aliases are resolved before authorization. Only registered commands may dispatch.
 Result fields: ok, text, code. Codes: ok, invalid, unknown_command, permission_denied,
-not_found, storage_error. The CLI supports --command and --json; remote transport does not exist yet.
+not_found, storage_error, plugin_disabled, unhealthy. The CLI supports --command and --json; remote transport does not exist yet.
 Future adapters must authenticate users separately and assign capabilities server-side.
 Never accept caller-supplied privileges.
 
@@ -79,8 +79,8 @@ Phone execution requires a Python environment. Android background execution is n
   capability/plugin sets and 1–3600 second interval. CLI read-only intersects capabilities.
 - Scheduler: UTC, persisted one-shot reminders, explicit acknowledgement after due time.
   Foreground polling provides at-least-once visibility across restarts, not guaranteed
-  notification delivery. No execution of user-supplied commands, recurrence or OS service.
-- Backup/recovery: SQLite backup API with schema/version and quick integrity checks.
+  notification delivery. Internal watcher polls use a query-only connection, without audit or event churn; explicit due commands are still audited. No execution of user-supplied commands, recurrence or OS service.
+- Backup/recovery: SQLite backup API with schema/version, required columns and quick integrity checks.
   Exclusive destination creation; never overwrites existing files. Only trusted local
   database files; not encrypted. Recovery to separate database, then operator verifies.
 - Health: local SQLite quick_check and schema version; event failures are process-local.

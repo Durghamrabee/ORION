@@ -6,6 +6,7 @@
 - Durable timezone-aware reminders and foreground polling.
 - Non-overwriting SQLite backup and recovery.
 - Health command and expanded integration/regression tests.
+- Query-only watcher polling avoids consuming the audit history; verify required backup table columns.
 - Schema v2 migration preserves notes and tasks.
 
 ## 0.1.1 — Core hardening

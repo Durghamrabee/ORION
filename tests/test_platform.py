@@ -98,6 +98,48 @@ class PlatformTests(unittest.TestCase):
         self.assertEqual(reader.execute("reminder-ack 1").code, "permission_denied")
         self.assertTrue(self.core.execute("reminder-delete 1 --confirm").ok)
 
+    def test_watcher_poll_is_read_only(self):
+        self.core.execute("remind 2027-01-01T06:00:00Z First")
+        seen = []
+        self.core.events.subscribe(seen.append)
+        with self.memory.transaction() as store:
+            before = store.db.execute("SELECT count(*) FROM audit").fetchone()[0]
+        for _ in range(3):
+            self.assertIn("First", self.core.poll_due().text)
+        with self.memory.transaction() as store:
+            self.assertEqual(store.db.execute("SELECT count(*) FROM audit").fetchone()[0], before)
+        self.assertEqual(seen, [])
+        self.assertEqual(Core(self.memory, frozenset()).poll_due().code, "permission_denied")
+        self.assertEqual(Core(self.memory, plugins=set()).poll_due().code, "plugin_disabled")
+
+    def test_read_transaction_enforced(self):
+        with self.assertRaises(sqlite3.OperationalError):
+            with self.memory.read_transaction() as store:
+                store.put("x", "forbidden")
+        self.assertIsNone(self.memory.get("x"))
+
+    def test_backup_rejects_wrong_columns(self):
+        bad = self.root / "wrong.sqlite3"
+        with closing(sqlite3.connect(bad)) as db, db:
+            db.execute("CREATE TABLE notes(wrong TEXT)")
+            db.execute("CREATE TABLE audit(wrong TEXT)")
+        destination = self.root / "new.sqlite3"
+        with self.assertRaises(sqlite3.DatabaseError):
+            snapshot(bad, destination)
+        self.assertFalse(destination.exists())
+
+    def test_watch_foreground_loop(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from orion.__main__ import main
+        self.core.execute("remind 2000-01-01T00:00:00Z Old reminder")
+        output = StringIO()
+        with redirect_stdout(output), patch("orion.__main__.time.sleep", side_effect=[None, KeyboardInterrupt]):
+            self.assertEqual(main(["--db", str(self.path), "--watch"]), 0)
+        self.assertEqual(output.getvalue().count("Old reminder"), 1)
+        self.assertIn("Old reminder", Core(self.memory).execute("due").text)
+
     def test_health(self):
         self.assertIn("database=ok schema=2", self.core.execute("health").text)
 
