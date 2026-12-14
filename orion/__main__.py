@@ -24,6 +24,7 @@ from .planning import Orchestrator
 from .gateway import ModelPlanner
 from .reflection import reflect
 from .runtime import run as run_runtime
+from .workspace import Workspace
 
 
 def printable(text):
@@ -36,6 +37,8 @@ def main(argv=None):
     parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("--db", type=Path, default=Path.home() / ".orion" / "memory.sqlite3")
     parser.add_argument("--read-only", action="store_true", help="Deny user data writes; audit still writes.")
+    parser.add_argument("--system",action="store_true",help="Opt in to local read-only system inspection")
+    parser.add_argument("--workspace",type=Path,help="Explicit absolute directory for read-only text files; requires --system")
     parser.add_argument("--config", type=Path, help="Trusted local JSON configuration")
     parser.add_argument("--vault-key-file", type=Path, help="Optional local encryption key file")
     parser.add_argument("--request-id", help="Idempotency key for --workflow or approved --ask")
@@ -56,6 +59,8 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true", help="Structured output (requires --command)")
     parser.add_argument("--cycles",type=int,default=None,help="Runtime ticks (1–120)")
     args = parser.parse_args(argv)
+    if args.workspace is not None and not args.system:
+        parser.error("--workspace requires --system")
     if args.cycles is not None and (not args.runtime or not 1<=args.cycles<=120):
         parser.error("--cycles requires --runtime and 1–120 ticks")
     if args.json and args.command is None and args.workflow is None and args.ask is None:
@@ -82,7 +87,9 @@ def main(argv=None):
             return 0
         memory = Memory(args.db)
         vault = Vault.from_file(args.vault_key_file) if args.vault_key_file else None
-        core = Core(memory, permissions, plugins=settings.plugins, denied=settings.denied, vault=vault)
+        workspace = Workspace(args.workspace) if args.workspace is not None else None
+        core = Core(memory, permissions, plugins=settings.plugins, denied=settings.denied, vault=vault,
+                    system_enabled=args.system, workspace=workspace)
     except (OSError, sqlite3.Error, ValueError):
         parser.exit(1, "Cannot initialize or copy local database/config. Check paths, permissions and schema.\n")
     try:

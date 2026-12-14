@@ -180,7 +180,7 @@ class AutonomyTests(unittest.TestCase):
         self.assertIn("No approved jobs",result.stdout)
 
     def test_registry_handler_integrity(self):
-        self.assertEqual(len(COMMANDS),84)
+        self.assertEqual(len(COMMANDS),95)
         for command in COMMANDS.values():
             self.assertTrue(callable(getattr(self.core,command.handler,None)))
 

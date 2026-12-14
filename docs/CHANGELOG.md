@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — System integration
+- Opt-in OS/Windows and hardware information, optional psutil resource and passive interface monitoring.
+- Fixed PATH application catalog, bounded read-only text workspace and console notification view.
+- Read-only hardware adapter contract with explicit simulation; no real device traffic.
+- System-wide deny policy, CLI flags and integration tests; schema v9 unchanged.
+
 ## 0.2.0 — Operating Runtime
 - Explicit foreground service supervisor with ownership fencing, heartbeat and manual crash recovery.
 - Fixed child-process IPC health probe, queue/reminder services and persistent telemetry counters.

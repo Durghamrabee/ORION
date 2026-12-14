@@ -1,6 +1,6 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.2.0 | Local-first | Private project
+Version 0.2.1 | Local-first | Private project
 
 ORION Core is the first engineering milestone toward a personal assistant.
 This release is a deterministic command-line assistant, not a conversational AI yet.
@@ -257,3 +257,6 @@ Timed queue windows, approval expiry, failed-job copy with renewed approval, and
 
 ## Operating Runtime (0.2.0)
 Local service supervisor, fixed subprocess IPC probe, device inventory, constrained dynamic read aliases, watchdog and persistent counters. All services default off. See [runtime](docs/runtime.md).
+
+## System integration (0.2.1)
+Opt-in local OS/hardware information, optional psutil CPU/RAM and passive network metrics, fixed PATH application catalog, read-only workspace, console reminders and simulated hardware status. See [system integration](docs/system.md). No hardware control or application launch.

@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "orion-personal-core"
-version = "0.2.0"
+version = "0.2.1"
 description = "Local-first personal assistant foundation"
 requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
 vault = ["cryptography>=42"]
+system = ["psutil>=5.9,<8"]
 
 [project.scripts]
 orion = "orion.__main__:main"

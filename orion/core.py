@@ -21,6 +21,8 @@ from .executive import ExecutiveCommands
 from .autonomy import AutonomyCommands
 from .registry import RegistryCommands
 from .runtime import RuntimeCommands
+from .system_commands import SystemCommands
+from .system import SYSTEM_COMMANDS
 from .scheduler import now_utc, parse_due, utc_stamp, reminder_line
 
 
@@ -116,6 +118,17 @@ COMMANDS = MappingProxyType({
     "tools-local": Command("read","tools-local","_tools_local"),
     "tool-call": Command("read","tool-call NAME","_tool_call"),
     "tool-remove": Command("delete","tool-remove NAME --confirm","_tool_remove"),
+    "system-info": Command("read","system-info","_system_info"),
+    "hardware-info": Command("read","hardware-info","_hardware_info"),
+    "system-metrics": Command("read","system-metrics","_system_metrics"),
+    "network-status": Command("read","network-status","_network_status"),
+    "applications": Command("read","applications","_applications"),
+    "app-check": Command("read","app-check NAME","_app_check"),
+    "files": Command("read","files [PAGE]","_files"),
+    "file-info": Command("read","file-info NAME","_file_info"),
+    "file-read": Command("read","file-read NAME","_file_read"),
+    "notifications": Command("read","notifications","_notifications"),
+    "hardware-check": Command("read","hardware-check NAME","_hardware_check"),
 })
 DEFAULT_PERMISSIONS = frozenset({"read", "write", "delete"})
 ALIASES = MappingProxyType({
@@ -144,34 +157,41 @@ ALIASES = MappingProxyType({
     "جدول-عملية": "queue-schedule", "اعد-عملية": "queue-retry",
     "خدمة": "service-set", "حالة-التشغيل": "runtime-status", "قياسات": "telemetry",
     "جهاز": "device-add", "الاجهزة": "devices", "عرض-جهاز": "device-show", "ادوات-محلية": "tools-local",
+    "معلومات-النظام":"system-info", "مكونات":"hardware-info", "استهلاك":"system-metrics",
+    "الشبكة":"network-status", "التطبيقات":"applications", "الملفات":"files",
+    "اقرأ-ملف":"file-read", "اشعارات":"notifications", "فحص-جهاز":"hardware-check",
 })
 
 
 
 
-class Core(StrategyCommands, ExecutiveCommands, AutonomyCommands, RegistryCommands, RuntimeCommands):
-    def __init__(self, memory, permissions: FrozenSet[str] = DEFAULT_PERMISSIONS, *, plugins=None, events=None, clock=now_utc, denied=(), vault=None):
+class Core(StrategyCommands, ExecutiveCommands, AutonomyCommands, RegistryCommands, RuntimeCommands, SystemCommands):
+    def __init__(self, memory, permissions: FrozenSet[str] = DEFAULT_PERMISSIONS, *, plugins=None, events=None, clock=now_utc, denied=(), vault=None, system_enabled=False, workspace=None):
         self.memory = memory
         self.plugins = PluginManager(plugins)
         self.events = events if events is not None else EventBus()
         self.clock = clock
         self.policy = Policy(frozenset(permissions), frozenset(denied))
-        if not self.policy.denied <= COMMANDS.keys() | {"workflow", "context-set", "context-read", "cognitive", "runtime"}:
+        if not self.policy.denied <= COMMANDS.keys() | {"workflow", "context-set", "context-read", "cognitive", "runtime", "system"}:
             raise ValueError("Unknown denied command")
         self.permissions = self.policy.permissions
         self.vault = vault
+        self.system_enabled = system_enabled is True
+        self.workspace = workspace if self.system_enabled else None
         self.started = time.monotonic()
 
     def restricted(self, policy):
         restricted = self.policy.restrict(policy.permissions, policy.denied)
         child=Core(self.memory, restricted.permissions, plugins=self.plugins.enabled,
-                    events=self.events, clock=self.clock, denied=restricted.denied, vault=self.vault)
+                    events=self.events, clock=self.clock, denied=restricted.denied, vault=self.vault,
+                    system_enabled=self.system_enabled, workspace=self.workspace)
         child.started=self.started
         return child
 
     def allowed(self, name):
         command = COMMANDS.get(name)
-        return bool(command and self.plugins.allows(name) and self.policy.allows(name, command.permission))
+        return bool(command and self.plugins.allows(name) and self.policy.allows(name, command.permission)
+                    and (name not in SYSTEM_COMMANDS or (self.system_enabled and self.policy.allows("system","read"))))
 
     def execute_workflow(self, commands, request_id=None):
         """Commit all steps and optional receipt together, or none."""
@@ -252,6 +272,8 @@ class Core(StrategyCommands, ExecutiveCommands, AutonomyCommands, RegistryComman
             return "unknown", failure("Unknown command. Type help.", "unknown_command")
         if not self.plugins.allows(name):
             return name, failure("Plugin disabled.", "plugin_disabled")
+        if name in SYSTEM_COMMANDS and (not self.system_enabled or not self.policy.allows("system","read")):
+            return name, failure("System integration disabled or denied.","permission_denied")
         if not self.policy.allows(name, command.permission):
             return name, failure("Permission denied.", "permission_denied")
         return name, getattr(self, command.handler)(store, arg, command.usage)

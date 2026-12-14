@@ -1,4 +1,4 @@
-# ORION v0.2.0 — Engineering design
+# ORION v0.2.1 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -160,3 +160,6 @@ Schema v8 adds scheduled windows and approval expiry. See [expansion](expansion.
 
 ## Operating Runtime
 Schema v9 adds service flags, fenced supervisor ownership, telemetry counters and device/tool registries. See [runtime](runtime.md). The runtime is a bounded foreground process, not an OS service manager or hardware controller.
+
+## System integration
+See [system integration](system.md). Read-only commands require explicit --system and local policy; file access additionally requires a selected workspace. No new schema, external network requests or model/queue system tools. Hardware status is simulated only.
