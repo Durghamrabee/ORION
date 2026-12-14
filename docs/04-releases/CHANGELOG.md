@@ -1,5 +1,11 @@
 # Changelog
 
+## ORION Missions phase 2 (RC1)
+- Repair duplicated Dart source in Intelligence settings.
+- Add deterministic plan critic, pending mission staging and explicit queue controls in Flutter.
+- Reuse schema v9 and existing exact approval/rollback engine; no autonomous model workers.
+- Add mission lifecycle, policy, cancellation and UI staging tests.
+
 ## ORION Intelligence phase 1 (RC1)
 - Add local-first supervisor and per-request Ollama fallback to Flutter.
 - Add policy-aware cognitive risk catalog and plan risk/route metadata.

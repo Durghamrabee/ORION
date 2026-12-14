@@ -19,3 +19,5 @@ Dependency direction: UI -> adapters -> core/policy -> storage. Optional native
 actions remain outside model tools and the transactional queue. Schema remains v9.
 
 See [architecture](../02-architecture/architecture.md), [test map](../../tests/README.md).
+
+Phase extensions: `brain.py` routes local planning, `risk.py` classifies cognitive tools, and `missions.py` exposes explicit queue operations with a deterministic rehearsal gate. See [Missions](../02-architecture/missions.md).

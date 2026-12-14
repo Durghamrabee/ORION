@@ -12,6 +12,7 @@ Read in order. The architecture and command reference include historical milesto
 - [Architecture and trust boundary](02-architecture/architecture.md)
 - [Cognitive planner](02-architecture/cognition.md)
 - [Intelligence supervisor and risk classification](02-architecture/intelligence.md)
+- [Missions and deterministic critic](02-architecture/missions.md)
 - [Strategic layer](02-architecture/strategy.md)
 - [Executive layer](02-architecture/executive.md)
 - [Autonomous execution](02-architecture/autonomy.md)
