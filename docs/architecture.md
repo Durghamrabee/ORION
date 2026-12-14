@@ -1,4 +1,4 @@
-# ORION v0.1.6 — Engineering design
+# ORION v0.1.7 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -144,3 +144,9 @@ See [strategy](strategy.md). Goal hierarchy, knowledge graph and explicit prefer
 are persisted in schema v5. An orchestrator combines specialized rule planners
 and optional proposal-only model fallback. Reflection is based on actual outcomes.
 No autonomous execution or implicit training; no model receives stored data by default.
+
+## Executive cognition
+See [executive architecture](executive.md). Schema v6 adds task priorities,
+dependency DAG, explicit episodic memory and time-bounded reported observations.
+Bounded lexical retrieval, graph search, session summaries, on-demand attention
+signals and rollback-only workflow rehearsal are integrated with existing policy.

@@ -1,7 +1,7 @@
 """Shared schema checks for startup, diagnostics and recovery."""
 import sqlite3
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 def validate_schema(db, version):
@@ -22,6 +22,11 @@ def validate_schema(db, version):
         required["goals"] = {"key", "parent", "title", "done"}
         required["preferences"] = {"key", "value"}
         required["knowledge_edges"] = {"source", "relation", "target"}
+    if version >= 6:
+        required["tasks"].add("priority")
+        required["task_dependencies"] = {"task","prerequisite"}
+        required["episodes"] = {"id","at","body"}
+        required["observations"] = {"key","value","at","expires"}
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     if not required.keys() <= tables:
         raise sqlite3.DatabaseError("Missing ORION tables")

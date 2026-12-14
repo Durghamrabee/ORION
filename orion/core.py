@@ -17,6 +17,7 @@ from .diagnostics import resources
 from .vault import VaultError
 from .contracts import Result, failure, task_id, valid_key, page, offset_for
 from .strategy import StrategyCommands
+from .executive import ExecutiveCommands
 from .scheduler import now_utc, parse_due, utc_stamp, reminder_line
 
 
@@ -74,6 +75,21 @@ COMMANDS = MappingProxyType({
     "link-remove": Command("delete", "link-remove SOURCE RELATION TARGET --confirm", "_link_remove"),
     "links": Command("read", "links KEY [PAGE]", "_links"),
     "reason": Command("read", "reason SOURCE TARGET", "_reason"),
+    "task-priority": Command("write","task-priority ID 1-5","_task_priority"),
+    "task-depend": Command("write","task-depend TASK PREREQUISITE","_task_depend"),
+    "task-undepend": Command("delete","task-undepend TASK PREREQUISITE --confirm","_task_undepend"),
+    "task-deps": Command("read","task-deps ID [PAGE]","_task_deps"),
+    "next-tasks": Command("read","next-tasks [PAGE]","_next_tasks"),
+    "episode-add": Command("write","episode-add ISO8601 TEXT","_episode_add"),
+    "episodes": Command("read","episodes [PAGE]","_episodes"),
+    "episode-find": Command("read","episode-find QUERY","_episode_find"),
+    "episode-delete": Command("delete","episode-delete ID --confirm","_episode_delete"),
+    "concept-find": Command("read","concept-find TERMS","_concept_find"),
+    "graph-path": Command("read","graph-path SOURCE TARGET","_graph_path"),
+    "observe": Command("write","observe KEY TTL_SECONDS VALUE","_observe"),
+    "world": Command("read","world [PAGE]","_world"),
+    "world-forget": Command("delete","world-forget KEY --confirm","_world_forget"),
+    "attention": Command("read","attention","_attention"),
 })
 DEFAULT_PERMISSIONS = frozenset({"read", "write", "delete"})
 ALIASES = MappingProxyType({
@@ -93,12 +109,16 @@ ALIASES = MappingProxyType({
     "انجز-هدف": "goal-done", "افتح-هدف": "goal-reopen",
     "تفضيل": "pref-set", "عرض-تفضيل": "pref-get", "التفضيلات": "prefs", "احذف-تفضيل": "pref-delete",
     "اربط": "link-add", "احذف-رابط": "link-remove", "العلاقات": "links", "استدل": "reason",
+    "اولوية": "task-priority", "اعتماد": "task-depend", "احذف-اعتماد": "task-undepend",
+    "الاعتماديات": "task-deps", "التالي": "next-tasks", "حدث": "episode-add", "الاحداث": "episodes",
+    "بحث-حدث": "episode-find", "احذف-حدث": "episode-delete", "مفاهيم": "concept-find",
+    "مسار": "graph-path", "رصد": "observe", "الحالات": "world", "احذف-رصد": "world-forget", "تنبيهات": "attention",
 })
 
 
 
 
-class Core(StrategyCommands):
+class Core(StrategyCommands, ExecutiveCommands):
     def __init__(self, memory, permissions: FrozenSet[str] = DEFAULT_PERMISSIONS, *, plugins=None, events=None, clock=now_utc, denied=(), vault=None):
         self.memory = memory
         self.plugins = PluginManager(plugins)
@@ -158,6 +178,11 @@ class Core(StrategyCommands):
             return failure("Local storage error; workflow not committed.", "storage_error")
         self.events.publish(Event("workflow", "ok", "ok"))
         return Result(True, f"Workflow committed: {len(commands)} steps.")
+
+    def simulate_workflow(self, commands):
+        """Run only transactional built-in mutations and force rollback, even on success."""
+        from .simulation import simulate
+        return simulate(self, commands)
 
     def execute(self, raw):
         try:
@@ -250,13 +275,18 @@ class Core(StrategyCommands):
         i = task_id(arg)
         if i is None:
             return failure(usage)
+        if store.db.execute("SELECT 1 FROM task_dependencies d JOIN tasks t ON t.id=d.prerequisite WHERE d.task=? AND t.done=0 LIMIT 1",(i,)).fetchone():
+            return failure("Complete prerequisites first.","blocked")
         return Result(True, "Task completed.") if store.task_done(i) else failure("Open task not found.", "not_found")
 
     def _task_delete(self, store, arg, usage):
         pair = arg.split()
         if len(pair) != 2 or pair[1] != "--confirm" or task_id(pair[0]) is None:
             return failure(usage)
-        return Result(True, "Task deleted.") if store.task_delete(task_id(pair[0])) else failure("Not found.", "not_found")
+        i=task_id(pair[0])
+        if store.db.execute("SELECT 1 FROM task_dependencies WHERE prerequisite=? LIMIT 1",(i,)).fetchone():
+            return failure("Remove dependent links before deleting a prerequisite.","blocked")
+        return Result(True, "Task deleted.") if store.task_delete(i) else failure("Not found.", "not_found")
 
     def _plugins(self, store, arg, usage):
         return failure(usage) if arg else Result(True, "\n".join(self.plugins.names()) or "(empty)")
@@ -328,6 +358,8 @@ class Core(StrategyCommands):
         i = task_id(arg)
         if i is None:
             return failure(usage)
+        if store.db.execute("SELECT 1 FROM task_dependencies d JOIN tasks t ON t.id=d.task WHERE d.prerequisite=? AND t.done=1 LIMIT 1",(i,)).fetchone():
+            return failure("Reopen completed dependent tasks first.","blocked")
         return Result(True, "Task reopened.") if store.task_reopen(i) else failure("Completed task not found.", "not_found")
 
     def _audit(self, store, arg, usage):

@@ -19,9 +19,9 @@ from .strategy import parts_valid
 
 # Only these tools are available to cognition; direct CLI commands remain separate.
 READ_TOOLS = frozenset({"status", "time", "tasks", "recall", "search", "due", "reminders",
-                        "health", "stats", "resources", "tag-find", "goals", "goal-show", "pref-get", "prefs", "links", "reason"})
+                        "health", "stats", "resources", "tag-find", "goals", "goal-show", "pref-get", "prefs", "links", "reason", "next-tasks", "task-deps", "episodes", "episode-find", "concept-find", "graph-path", "world", "attention"})
 WRITE_TOOLS = frozenset({"remember", "task-add", "task-done", "task-edit", "task-reopen",
-                         "remind", "remind-every", "tag-add", "goal-add", "goal-done", "goal-reopen", "pref-set", "link-add"})
+                         "remind", "remind-every", "tag-add", "goal-add", "goal-done", "goal-reopen", "pref-set", "link-add", "task-priority", "task-depend", "episode-add", "observe"})
 MAX_INPUT = 2048
 MAX_STEPS = 8
 
@@ -122,7 +122,25 @@ def validate_step(step):
     tool, a = step.tool, step.args
     if tool not in READ_TOOLS | WRITE_TOOLS or not all(clean(x) for x in a):
         raise ValueError("Unsupported tool or arguments")
-    if tool in {"goals","prefs"}:
+    if tool in {"next-tasks","episodes","world","attention"}:
+        valid=len(a)==0
+    elif tool=="task-deps":
+        valid=len(a)==1 and task_id(a[0]) is not None
+    elif tool in {"episode-find","concept-find"}:
+        valid=len(a)==1 and len(a[0])<=256 and (tool!="concept-find" or len(set(a[0].casefold().split()))<=5)
+    elif tool=="graph-path":
+        valid=len(a)==2 and parts_valid(a) and a[0]!=a[1]
+    elif tool=="task-priority":
+        valid=len(a)==2 and task_id(a[0]) is not None and a[1] in {"1","2","3","4","5"}
+    elif tool=="task-depend":
+        valid=len(a)==2 and all(task_id(x) is not None for x in a) and task_id(a[0])!=task_id(a[1])
+    elif tool=="episode-add":
+        valid=len(a)==2 and len(a[1])<=1024
+        if valid:
+            parse_due(a[0])
+    elif tool=="observe":
+        valid=len(a)==3 and parts_valid(a[:1]) and task_id(a[1]) is not None and 1<=int(a[1])<=31536000 and len(a[2])<=512
+    elif tool in {"goals","prefs"}:
         valid = len(a)==0
     elif tool in {"goal-show","goal-done","goal-reopen","pref-get","links"}:
         valid = len(a)==1 and parts_valid(a)
@@ -221,6 +239,20 @@ class CognitiveEngine:
         except (ValueError, OverflowError, TypeError):
             return Outcome(False, "invalid_plan", "Invalid or unsupported plan; nothing executed.")
         return Outcome(True, "planned", "Plan prepared; no actions executed.", plan)
+
+    def simulate(self, plan):
+        try:
+            if type(plan) is not Plan:
+                raise ValueError("Invalid plan")
+            commands,write=self._validate(plan.intent,plan.steps)
+            if plan.fingerprint!=digest_plan(plan.intent,plan.steps) or plan.requires_approval is not write or not write:
+                raise ValueError("Only unchanged write plans may be simulated")
+        except PermissionError:
+            return Outcome(False,"permission_denied","Plan denied by local policy.")
+        except (ValueError,OverflowError,TypeError):
+            return Outcome(False,"invalid_plan","Only unchanged write plans may be simulated.")
+        result=self.core.simulate_workflow(commands)
+        return Outcome(result.ok,result.code,result.text,plan,(result,))
 
     def execute(self, plan, *, approval=None, request_id=None):
         try:

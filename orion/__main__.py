@@ -37,6 +37,7 @@ def main(argv=None):
     parser.add_argument("--vault-key-file", type=Path, help="Optional local encryption key file")
     parser.add_argument("--request-id", help="Idempotency key for --workflow or approved --ask")
     parser.add_argument("--approve", help="Exact plan fingerprint for --ask")
+    parser.add_argument("--dry-run",action="store_true",help="Simulate a write --ask or --workflow without committing")
     parser.add_argument("--provider",choices=("rules","ollama","openai"),default="rules",help="Opt-in model fallback; OpenAI sends unmatched requests to cloud")
     parser.add_argument("--model",help="Explicit model name for selected provider")
     modes = parser.add_mutually_exclusive_group()
@@ -52,6 +53,8 @@ def main(argv=None):
         parser.error("--json requires --command, --workflow or --ask")
     if args.request_id is not None and args.workflow is None and args.ask is None:
         parser.error("--request-id requires --workflow or --ask")
+    if args.dry_run and (args.ask is None and args.workflow is None or args.approve is not None or args.request_id is not None):
+        parser.error("--dry-run requires --ask or --workflow without approval/request ID")
     if args.approve is not None and args.ask is None:
         parser.error("--approve requires --ask")
     if args.provider != "rules" and (not args.model or any((args.command is not None,args.workflow is not None,args.watch,args.backup,args.recover_from))):
@@ -76,12 +79,14 @@ def main(argv=None):
     try:
         planner = Orchestrator(ModelPlanner(args.provider,args.model,CognitiveEngine(core).available_tools())) if args.provider!="rules" else Orchestrator()
     except ValueError:
-        parser.exit(1,"Invalid model configuration or missing API key.\\n")
+        parser.exit(1,"Invalid model configuration or missing API key.\n")
     if args.ask is not None:
         engine = CognitiveEngine(core,planner)
         outcome = engine.prepare(args.ask)
         if outcome.ok:
-            if outcome.plan.requires_approval and args.approve is None and args.request_id is None:
+            if args.dry_run:
+                outcome=engine.simulate(outcome.plan)
+            elif outcome.plan.requires_approval and args.approve is None and args.request_id is None:
                 pass  # Preview; no mutation.
             else:
                 outcome = engine.execute(outcome.plan, approval=args.approve, request_id=args.request_id)
@@ -98,7 +103,8 @@ def main(argv=None):
                 raw = stream.read(131073)
             if len(raw) > 131072:
                 raise ValueError("Workflow too large")
-            result = core.execute_workflow(json.loads(raw.decode("utf-8")), args.request_id)
+            commands=json.loads(raw.decode("utf-8"))
+            result=core.simulate_workflow(commands) if args.dry_run else core.execute_workflow(commands,args.request_id)
         except (OSError, ValueError, RecursionError):
             parser.exit(1, "Invalid workflow file.\n")
         print(json.dumps(asdict(result), ensure_ascii=True) if args.json else printable(result.text))
@@ -144,6 +150,20 @@ def main(argv=None):
                     print("Cannot hide input; use a trusted interactive terminal.")
                     continue
                 print(printable(sessions.execute(sid, "vault-put " + parts[1] + " " + value).text))
+            elif parts and parts[0].casefold() in {"simulate","حاكي"}:
+                request=raw.strip().split(maxsplit=1)
+                if len(request)!=2:
+                    print("simulate REQUEST")
+                    continue
+                outcome=sessions.prepare_request(sid,request[1],planner)
+                if outcome.ok:
+                    outcome=sessions.simulate_plan(sid,outcome.plan)
+                print(printable(outcome.text))
+            elif parts and parts[0].casefold()=="working-memory":
+                if len(parts)!=1:
+                    print("working-memory")
+                else:
+                    print(printable(json.dumps(sessions.working_memory(sid),ensure_ascii=False)))
             elif parts and parts[0].casefold() in {"ask", "اسأل"}:
                 request = raw.strip().split(maxsplit=1)
                 if len(request) != 2:

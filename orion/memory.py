@@ -171,6 +171,15 @@ class Memory:
                 db.execute("CREATE INDEX knowledge_target ON knowledge_edges(target,source)")
                 db.execute("CREATE INDEX knowledge_path ON knowledge_edges(source,target)")
                 db.execute("PRAGMA user_version = 5")
+            if version < 6:
+                db.execute("ALTER TABLE tasks ADD COLUMN priority INTEGER NOT NULL DEFAULT 3 CHECK(priority BETWEEN 1 AND 5)")
+                db.execute("CREATE TABLE task_dependencies (task INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, prerequisite INTEGER NOT NULL REFERENCES tasks(id) ON DELETE RESTRICT, PRIMARY KEY(task,prerequisite), CHECK(task<>prerequisite))")
+                db.execute("CREATE INDEX task_prerequisite ON task_dependencies(prerequisite,task)")
+                db.execute("CREATE TABLE episodes (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL, body TEXT NOT NULL)")
+                db.execute("CREATE INDEX episodes_time ON episodes(at,id)")
+                db.execute("CREATE TABLE observations (key TEXT PRIMARY KEY, value TEXT NOT NULL, at TEXT NOT NULL, expires TEXT NOT NULL)")
+                db.execute("CREATE INDEX observations_expiry ON observations(expires)")
+                db.execute("PRAGMA user_version = 6")
             validate_schema(db, SCHEMA_VERSION)
 
     def connect(self):

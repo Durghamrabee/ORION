@@ -11,6 +11,7 @@ class _Session:
     policy: object
     expires: float
     context: dict = field(default_factory=dict)
+    working: list = field(default_factory=list)
 
 
 class SessionManager:
@@ -79,11 +80,36 @@ class SessionManager:
         from .cognition import CognitiveEngine
         with self._lock:
             session = self._get(sid)
-            return CognitiveEngine(self.core.restricted(session.policy),planner).prepare(text)
+            outcome=CognitiveEngine(self.core.restricted(session.policy),planner).prepare(text)
+            self._record(session,outcome)
+            return outcome
 
     def execute_plan(self, sid, plan, *, approval=None, request_id=None):
         from .cognition import CognitiveEngine
         with self._lock:
             session = self._get(sid)
-            return CognitiveEngine(self.core.restricted(session.policy)).execute(
+            outcome=CognitiveEngine(self.core.restricted(session.policy)).execute(
                 plan, approval=approval, request_id=request_id)
+            self._record(session,outcome)
+            return outcome
+
+    def _record(self, session, outcome):
+        if session.policy.allows("context-set","write"):
+            session.working.append({"code":outcome.code,"ok":outcome.ok,
+                                    "steps":len(outcome.plan.steps) if outcome.plan else 0})
+            del session.working[:-12]
+
+    def working_memory(self,sid):
+        with self._lock:
+            session=self._get(sid)
+            if not session.policy.allows("context-read","read"):
+                raise PermissionError("Working memory denied")
+            return tuple(dict(item) for item in session.working)
+
+    def simulate_plan(self,sid,plan):
+        from .cognition import CognitiveEngine
+        with self._lock:
+            session=self._get(sid)
+            outcome=CognitiveEngine(self.core.restricted(session.policy)).simulate(plan)
+            self._record(session,outcome)
+            return outcome

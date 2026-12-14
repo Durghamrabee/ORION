@@ -1,6 +1,6 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.1.6 | Local-first | Private project
+Version 0.1.7 | Local-first | Private project
 
 ORION Core is the first engineering milestone toward a personal assistant.
 This release is a deterministic command-line assistant, not a conversational AI yet.
@@ -217,3 +217,21 @@ Interactive examples:
 
 See [strategic architecture and optional model providers](docs/strategy.md).
 Rule-based operation remains free and offline. Model usage is explicitly enabled.
+
+## Executive cognition (0.1.7)
+
+    task-priority 1 5
+    task-depend 2 1
+    next-tasks
+    episode-add 2027-01-01T09:00:00+03:00 Reviewed PLC
+    episode-find PLC
+    concept-find PLC engineering
+    graph-path note_a note_b
+    observe router 60 online
+    world
+    attention
+    working-memory
+
+The last command works in interactive sessions. Simulation example:
+`python -m orion --ask "add task Review" --dry-run --json`.
+See [Executive architecture](docs/executive.md) for semantics, limits and benchmark.

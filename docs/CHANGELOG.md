@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7 — Executive cognition
+- Task priorities and acyclic prerequisite constraints with ready-task ranking.
+- Explicit episodes, lexical concept retrieval and bounded multi-hop graph paths.
+- Session working-memory summaries, expiring observations and attention scan.
+- Transactional simulation, dry-run CLI, reflection and fixed cognitive acceptance corpus.
+- Schema v6 migration and integration regression coverage.
+
 ## 0.1.6 — Strategic cognition
 - Persistent goals and milestone decomposition, explicit preferences, directed knowledge graph and bounded evidence path reasoning.
 - Specialized planner orchestration and post-execution reflection.

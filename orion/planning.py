@@ -45,10 +45,34 @@ class KnowledgePlanner:
         return None
 
 
+class ExecutivePlanner:
+    def propose(self,text):
+        exact={"what should i do next":"next-tasks","شنو اسوي هسه":"next-tasks",
+               "show episodes":"episodes","اعرض الاحداث":"episodes",
+               "show world":"world","اعرض الحالات":"world",
+               "check attention":"attention","شنو يحتاج انتباهي":"attention"}
+        tool=exact.get(canonical_phrase(text))
+        if tool:
+            return Proposal(tool,(Step(tool),))
+        for pattern,tool in (
+            (r"(?:prioritize task|حدد اولوية مهمة) ([0-9]+) ([1-5])","task-priority"),
+            (r"(?:task|مهمة) ([0-9]+) (?:depends on|تعتمد على) ([0-9]+)","task-depend"),
+            (r"(?:show dependencies|اعرض اعتماديات) ([0-9]+)","task-deps"),
+            (r"(?:record episode|سجل حدث) (\S+)\s*:\s+(.+)","episode-add"),
+            (r"(?:find episode|ابحث عن حدث) (.+)","episode-find"),
+            (r"(?:find concepts|ابحث عن مفاهيم) (.+)","concept-find"),
+            (r"(?:trace path|تتبع مسار) (\S+) (?:to|الى|إلى) (\S+)","graph-path"),
+            (r"(?:observe|سجل حالة) (\S+) ([0-9]+)\s*=\s*(.+)","observe")):
+            match=re.fullmatch(pattern,text,re.IGNORECASE)
+            if match:
+                return Proposal(tool,(Step(tool,tuple(v.strip() for v in match.groups())),))
+        return None
+
+
 class Orchestrator:
     """Ordered deterministic routing; no agent can directly execute a tool."""
     def __init__(self, fallback=None):
-        self.agents = (GoalPlanner(),KnowledgePlanner(),RulePlanner())
+        self.agents = (GoalPlanner(),KnowledgePlanner(),ExecutivePlanner(),RulePlanner())
         self.fallback = fallback
 
     def propose(self,text):
