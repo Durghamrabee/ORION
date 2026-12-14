@@ -14,7 +14,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ngspice
       - name: Check real scientific dependencies
         run: python -c "import sympy, numpy, scipy, control; import shutil; assert shutil.which('ngspice')"
-      - run: python -m unittest discover -s tests -p test_engineering_extensions.py -v
+      - run: python -m unittest discover -s tests -p 'test_engineering*.py' -v
   formal:
     runs-on: ubuntu-latest
     steps:
