@@ -10,7 +10,10 @@ def utc_stamp(value):
 
 def parse_due(value):
     # Python 3.10 compatibility for trailing Z.
-    return utc_stamp(datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value))
+    dt=datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+    if dt.microsecond:
+        raise ValueError("Subsecond timestamps are not supported")
+    return utc_stamp(dt)
 
 
 def now_utc():

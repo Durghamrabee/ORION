@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.8 — Bounded autonomous architecture and audit
+- Persistent approved job queue, local risk classification, priority/FIFO scheduling and transactional supervisor.
+- Default stop, explicit resume, cancellation, bounded foreground worker and recovery reapproval.
+- Correct new database file permissions, unrelated legacy database handling, fractional timestamps, deep JSON handling, terminal escaping and session uptime.
+- Schema v7, queue/concurrency/regression tests and engineering review.
+
 ## 0.1.7 — Executive cognition
 - Task priorities and acyclic prerequisite constraints with ready-task ranking.
 - Explicit episodes, lexical concept retrieval and bounded multi-hop graph paths.

@@ -30,7 +30,10 @@ class Settings:
                     raise ValueError("Duplicate config key")
                 result[key] = value
             return result
-        data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+        try:
+            data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+        except RecursionError as exc:
+            raise ValueError("Config nesting too deep") from exc
         if not isinstance(data, dict) or not data.keys() <= {"permissions", "plugins", "poll_seconds", "denied_commands"}:
             raise ValueError("Invalid config keys")
         def names(key, allowed):

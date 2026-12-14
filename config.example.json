@@ -1,5 +1,6 @@
 {
   "permissions": ["read", "write", "delete"],
   "plugins": ["reminders", "health"],
-  "poll_seconds": 5
+  "poll_seconds": 5,
+  "denied_commands": []
 }

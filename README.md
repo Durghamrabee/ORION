@@ -1,6 +1,6 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.1.7 | Local-first | Private project
+Version 0.1.8 | Local-first | Private project
 
 ORION Core is the first engineering milestone toward a personal assistant.
 This release is a deterministic command-line assistant, not a conversational AI yet.
@@ -68,7 +68,7 @@ use interactive mode instead.
 
 ## Safety and scope
 
-No arbitrary shell execution, LLM calls or network access. Notes are not encrypted; never store credentials in them. Do not commit personal database files or tokens. Access control is local and assumes a trusted OS account.
+No arbitrary shell execution. Default rules mode is offline; explicitly selected model providers may use network access. Notes are not encrypted; never store credentials in them. Do not commit personal database files or tokens. Access control is local and assumes a trusted OS account.
 
 ## Engineering documentation
 
@@ -113,7 +113,7 @@ Use existing source files and new destination filenames in existing directories.
 The SQLite backup API makes consistent snapshots; existing destinations are never
 overwritten. Recovery is into a separate file; verify it before switching.
 Snapshots contain personal data in plaintext, so keep them private and out of Git.
-Schema v3 is migrated automatically on opening, so back up before upgrading.
+The database schema is migrated automatically on opening, so back up before upgrading.
 
 ## Reliability and management (0.1.3)
 
@@ -181,7 +181,7 @@ Use a trusted terminal. The masked prompt fails closed when echo cannot be disab
 
 From the installed project root: `python -m benchmarks.core_benchmark --iterations 100`.
 Results are machine-dependent; no production throughput guarantee.
-Schema v4 migrates transactionally; back up before upgrading.
+Schema migrations are transactional; back up before upgrading.
 
 ## Cognitive layer (0.1.5)
 
@@ -235,3 +235,19 @@ Rule-based operation remains free and offline. Model usage is explicitly enabled
 The last command works in interactive sessions. Simulation example:
 `python -m orion --ask "add task Review" --dry-run --json`.
 See [Executive architecture](docs/executive.md) for semantics, limits and benchmark.
+
+## Autonomous architecture (0.1.8)
+Bounded local job queue, stopped by default. Review and approve exact plans, then
+explicitly enable and run. No autonomous external actions or shell execution.
+
+    queue-add 5 request_queue_001 ["task-add Review ORION"]
+    queue-review 1
+    queue-approve 1 EXACT_FINGERPRINT
+    queue-resume --confirm
+    queue-run
+    queue-stop
+
+See [autonomy](docs/autonomy.md) for the limits and [engineering review](docs/REVIEW_0.1.8.md)
+for audit corrections. The foreground --queue-worker drains at most 20 approved jobs.
+Recovery into a new file stops the queue and requires renewed approval.
+Schema v7; back up before upgrading.

@@ -18,6 +18,7 @@ from .vault import VaultError
 from .contracts import Result, failure, task_id, valid_key, page, offset_for
 from .strategy import StrategyCommands
 from .executive import ExecutiveCommands
+from .autonomy import AutonomyCommands
 from .scheduler import now_utc, parse_due, utc_stamp, reminder_line
 
 
@@ -90,6 +91,15 @@ COMMANDS = MappingProxyType({
     "world": Command("read","world [PAGE]","_world"),
     "world-forget": Command("delete","world-forget KEY --confirm","_world_forget"),
     "attention": Command("read","attention","_attention"),
+    "queue-add": Command("write","queue-add PRIORITY REQUEST_ID JSON_ARRAY","_queue_add"),
+    "queue-list": Command("read","queue-list [PAGE]","_queue_list"),
+    "queue-review": Command("read","queue-review ID","_queue_review"),
+    "queue-approve": Command("write","queue-approve ID FINGERPRINT","_queue_approve"),
+    "queue-cancel": Command("write","queue-cancel ID --confirm","_queue_cancel"),
+    "queue-status": Command("read","queue-status","_queue_status"),
+    "queue-stop": Command("write","queue-stop","_queue_stop"),
+    "queue-resume": Command("write","queue-resume --confirm","_queue_resume"),
+    "queue-run": Command("write","queue-run","_queue_run"),
 })
 DEFAULT_PERMISSIONS = frozenset({"read", "write", "delete"})
 ALIASES = MappingProxyType({
@@ -113,12 +123,14 @@ ALIASES = MappingProxyType({
     "الاعتماديات": "task-deps", "التالي": "next-tasks", "حدث": "episode-add", "الاحداث": "episodes",
     "بحث-حدث": "episode-find", "احذف-حدث": "episode-delete", "مفاهيم": "concept-find",
     "مسار": "graph-path", "رصد": "observe", "الحالات": "world", "احذف-رصد": "world-forget", "تنبيهات": "attention",
+    "طابور": "queue-list", "حالة-الطابور": "queue-status", "اوقف-الطابور": "queue-stop",
+    "شغل-الطابور": "queue-resume", "نفذ-الطابور": "queue-run",
 })
 
 
 
 
-class Core(StrategyCommands, ExecutiveCommands):
+class Core(StrategyCommands, ExecutiveCommands, AutonomyCommands):
     def __init__(self, memory, permissions: FrozenSet[str] = DEFAULT_PERMISSIONS, *, plugins=None, events=None, clock=now_utc, denied=(), vault=None):
         self.memory = memory
         self.plugins = PluginManager(plugins)
@@ -133,8 +145,10 @@ class Core(StrategyCommands, ExecutiveCommands):
 
     def restricted(self, policy):
         restricted = self.policy.restrict(policy.permissions, policy.denied)
-        return Core(self.memory, restricted.permissions, plugins=self.plugins.enabled,
+        child=Core(self.memory, restricted.permissions, plugins=self.plugins.enabled,
                     events=self.events, clock=self.clock, denied=restricted.denied, vault=self.vault)
+        child.started=self.started
+        return child
 
     def allowed(self, name):
         command = COMMANDS.get(name)

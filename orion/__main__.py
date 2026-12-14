@@ -25,7 +25,7 @@ from .reflection import reflect
 
 def printable(text):
     # Old databases may contain control characters: never emit terminal escapes.
-    return "".join(c if c == "\n" or unicodedata.category(c) not in {"Cc", "Cs"} else ascii(c)[1:-1] for c in text)
+    return "".join(c if c == "\n" or unicodedata.category(c) not in {"Cc", "Cs", "Cf", "Zl", "Zp"} else ascii(c)[1:-1] for c in text)
 
 
 def main(argv=None):
@@ -44,6 +44,7 @@ def main(argv=None):
     modes.add_argument("--ask", help="Plan a bilingual request; preview only unless --approve is supplied for writes")
     modes.add_argument("--workflow", type=Path, help="Execute a JSON array of commands atomically")
     modes.add_argument("--command", help="Execute one command and exit")
+    modes.add_argument("--queue-worker", action="store_true", help="Drain at most 20 approved local jobs, then exit")
     modes.add_argument("--watch", action="store_true", help="Poll due reminders while foreground process runs")
     modes.add_argument("--backup", type=Path, metavar="NEW_FILE", help="Snapshot current database")
     modes.add_argument("--recover-from", type=Path, metavar="BACKUP", help="Recover into a new --db file")
@@ -57,7 +58,7 @@ def main(argv=None):
         parser.error("--dry-run requires --ask or --workflow without approval/request ID")
     if args.approve is not None and args.ask is None:
         parser.error("--approve requires --ask")
-    if args.provider != "rules" and (not args.model or any((args.command is not None,args.workflow is not None,args.watch,args.backup,args.recover_from))):
+    if args.provider != "rules" and (not args.model or any((args.command is not None,args.workflow is not None,args.watch,args.queue_worker,args.backup,args.recover_from))):
         parser.error("Model provider requires --model and --ask or interactive mode")
     if args.provider == "rules" and args.model is not None:
         parser.error("--model requires a model provider")
@@ -68,7 +69,7 @@ def main(argv=None):
             # Backup/recovery are operator-only CLI operations; respect local policy.
             if "read" not in permissions or (args.recover_from and "write" not in permissions):
                 parser.exit(1, "Permission denied.\n")
-            snapshot(args.db, args.backup) if args.backup else snapshot(args.recover_from, args.db)
+            snapshot(args.db, args.backup) if args.backup else snapshot(args.recover_from, args.db, recovery=True)
             print("Snapshot saved." if args.backup else "Recovery saved to new database.")
             return 0
         memory = Memory(args.db)
@@ -109,6 +110,20 @@ def main(argv=None):
             parser.exit(1, "Invalid workflow file.\n")
         print(json.dumps(asdict(result), ensure_ascii=True) if args.json else printable(result.text))
         return 0 if result.ok else 1
+    if args.queue_worker:
+        # Explicit bounded foreground drain; never start a daemon or automatically resume.
+        try:
+            for _ in range(20):
+                result=core.execute("queue-run")
+                print(printable(result.text),flush=True)
+                if result.code in {"idle","stopped"}:
+                    return 0
+                if not result.ok:
+                    return 1
+            print("Batch limit reached; invoke worker again for further approved jobs.")
+            return 0
+        except KeyboardInterrupt:
+            return 0
     if args.watch:
         previous = None
         try:

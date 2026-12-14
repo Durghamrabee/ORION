@@ -1,4 +1,4 @@
-# ORION v0.1.7 — Engineering design
+# ORION v0.1.8 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -134,8 +134,7 @@ Interactive vault input supports a masked terminal prompt; direct adapter calls 
 
 See [Cognitive architecture](cognition.md) for the deterministic planner,
 typed proposal contract, bounded tool selection, explicit plan approval,
-atomic write execution and result evaluation. No model provider, external
-tools or general autonomous reasoning is implemented. Existing schema v4
+atomic write execution and result evaluation. At v0.1.5 no model provider, external tools or general autonomous reasoning was implemented. Later versions add optional proposal-only model providers. Existing schema v4
 and direct command interfaces remain compatible.
 
 ## Strategic cognition
@@ -150,3 +149,8 @@ See [executive architecture](executive.md). Schema v6 adds task priorities,
 dependency DAG, explicit episodic memory and time-bounded reported observations.
 Bounded lexical retrieval, graph search, session summaries, on-demand attention
 signals and rollback-only workflow rehearsal are integrated with existing policy.
+
+## Bounded autonomy
+See [autonomy](autonomy.md) for schema v7 and the explicit-approval,
+transactional local execution queue. See [engineering review](REVIEW_0.1.8.md).
+Stop is a software admission gate, not physical safety hardware.

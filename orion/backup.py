@@ -11,7 +11,7 @@ def _validate(db):
     validate_database(db)
 
 
-def snapshot(source, destination):
+def snapshot(source, destination, *, recovery=False):
     """Copy a validated source to a new file. Never overwrite existing data."""
     source = Path(source).expanduser().resolve(strict=True)
     destination = Path(destination).expanduser()
@@ -26,6 +26,10 @@ def snapshot(source, destination):
             with closing(sqlite3.connect(destination, timeout=5)) as dst:
                 src.backup(dst)
                 _validate(dst)
+                if recovery and dst.execute("PRAGMA user_version").fetchone()[0]>=7:
+                    with dst:
+                        dst.execute("INSERT INTO agent_control VALUES (1,1) ON CONFLICT(id) DO UPDATE SET stopped=1")
+                        dst.execute("UPDATE agent_jobs SET state='pending',code='reapproval_required' WHERE state='approved'")
         except BaseException:
             destination.unlink(missing_ok=True)
             raise

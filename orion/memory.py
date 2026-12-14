@@ -1,5 +1,6 @@
 """SQLite persistence, schema migration and atomic command transactions."""
 import sqlite3
+import os
 from contextlib import closing, contextmanager
 from pathlib import Path
 
@@ -138,6 +139,14 @@ class Memory:
     def __init__(self, path):
         self.path = Path(path).expanduser()
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # New local data files are private by default on POSIX. Existing file
+        # permissions are deliberately not changed; Windows relies on directory ACLs.
+        try:
+            fd=os.open(self.path,os.O_WRONLY | os.O_CREAT | os.O_EXCL,0o600)
+        except FileExistsError:
+            pass
+        else:
+            os.close(fd)
         with self.transaction() as store:
             db = store.db
             version = db.execute("PRAGMA user_version").fetchone()[0]
@@ -146,6 +155,9 @@ class Memory:
             if version > 0:
                 validate_schema(db, version)
             if version == 0:
+                tables={r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")}
+                if not tables <= {"notes","audit","tasks"}:
+                    raise sqlite3.DatabaseError("Unrecognized legacy database")
                 db.execute("CREATE TABLE IF NOT EXISTS notes (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
                 db.execute("CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at TEXT DEFAULT CURRENT_TIMESTAMP, action TEXT NOT NULL, outcome TEXT NOT NULL)")
                 db.execute("CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1)))")
@@ -180,6 +192,12 @@ class Memory:
                 db.execute("CREATE TABLE observations (key TEXT PRIMARY KEY, value TEXT NOT NULL, at TEXT NOT NULL, expires TEXT NOT NULL)")
                 db.execute("CREATE INDEX observations_expiry ON observations(expires)")
                 db.execute("PRAGMA user_version = 6")
+            if version < 7:
+                db.execute("CREATE TABLE agent_jobs (id INTEGER PRIMARY KEY AUTOINCREMENT, request_id TEXT NOT NULL UNIQUE, priority INTEGER NOT NULL CHECK(priority BETWEEN 1 AND 5), payload TEXT NOT NULL, digest TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'pending' CHECK(state IN ('pending','approved','completed','failed','cancelled')), code TEXT NOT NULL DEFAULT 'pending')")
+                db.execute("CREATE INDEX agent_jobs_ready ON agent_jobs(state,priority DESC,id)")
+                db.execute("CREATE TABLE agent_control (id INTEGER PRIMARY KEY CHECK(id=1), stopped INTEGER NOT NULL CHECK(stopped IN (0,1)))")
+                db.execute("INSERT INTO agent_control VALUES (1,1)")
+                db.execute("PRAGMA user_version = 7")
             validate_schema(db, SCHEMA_VERSION)
 
     def connect(self):

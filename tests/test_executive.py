@@ -185,6 +185,8 @@ class ExecutiveTests(unittest.TestCase):
         snapshot(self.mem.path,path)
         # Reconstruct a v5 schema using original task column layout.
         with closing(sqlite3.connect(path)) as db,db:
+            db.execute("DROP TABLE agent_jobs")
+            db.execute("DROP TABLE agent_control")
             db.execute("DROP TABLE task_dependencies")
             db.execute("DROP TABLE episodes")
             db.execute("DROP TABLE observations")
@@ -196,7 +198,7 @@ class ExecutiveTests(unittest.TestCase):
         fresh=Core(Memory(path))
         self.assertIn("priority=3",fresh.execute("next-tasks").text)
         self.assertEqual(fresh.execute("recall saved").text,"value")
-        self.assertIn("schema=6",fresh.execute("health").text)
+        self.assertIn("schema=7",fresh.execute("health").text)
 
 
 if __name__=="__main__":
