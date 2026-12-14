@@ -6,6 +6,7 @@ from pathlib import Path
 
 from .schema import SCHEMA_VERSION, validate_schema, validate_database
 from .scheduler import next_due
+from .storage import connect, database_errors
 AUDIT_LIMIT = 1000
 PAGE_LIMIT = 50
 
@@ -136,7 +137,8 @@ class Store:
 
 
 class Memory:
-    def __init__(self, path):
+    def __init__(self, path, *, key=None):
+        self._key = key
         self.path = Path(path).expanduser()
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         # New local data files are private by default on POSIX. Existing file
@@ -213,24 +215,33 @@ class Memory:
                 db.execute("CREATE TABLE devices (name TEXT PRIMARY KEY, capabilities TEXT NOT NULL, label TEXT NOT NULL)")
                 db.execute("CREATE TABLE local_tools (name TEXT PRIMARY KEY, target TEXT NOT NULL)")
                 db.execute("PRAGMA user_version = 9")
+            if version < 10:
+                db.execute("""CREATE TABLE IF NOT EXISTS library (
+                    name TEXT NOT NULL, seq INTEGER NOT NULL, location TEXT NOT NULL,
+                    body TEXT NOT NULL, model TEXT NOT NULL, vector BLOB,
+                    PRIMARY KEY(name,seq))""")
+                db.execute("""CREATE TABLE IF NOT EXISTS conversation (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT DEFAULT CURRENT_TIMESTAMP,
+                    speaker TEXT NOT NULL, body TEXT NOT NULL)""")
+                db.execute("PRAGMA user_version=10")
             validate_schema(db, SCHEMA_VERSION)
 
     def connect(self):
-        db = sqlite3.connect(self.path, timeout=5)
+        db = connect(self.path, self._key)
         db.execute("PRAGMA foreign_keys=ON")
         db.create_function("fold", 1, lambda value: value.casefold() if isinstance(value, str) else "")
         return db
 
     @contextmanager
     def transaction(self):
-        with closing(self.connect()) as db, db:
+        with database_errors(self._key), closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             yield Store(db)
 
     @contextmanager
     def read_transaction(self):
         """Read snapshot for internal monitoring; enforce query-only on connection."""
-        with closing(self.connect()) as db, db:
+        with database_errors(self._key), closing(self.connect()) as db, db:
             db.execute("PRAGMA query_only=ON")
             db.execute("BEGIN")
             yield Store(db)

@@ -1,6 +1,6 @@
 # Command reference and development history
 
-The following guide preserves the original examples and milestone history. Historical version/schema notes apply to their named releases; the current schema is v9. For installation see [Getting started](../01-getting-started/START_AR.md).
+The following guide preserves the original examples and milestone history. Historical version/schema notes apply to their named releases; the current schema is v10. For installation see [Getting started](../01-getting-started/START_AR.md).
 
 # ORION / Ω — Personal Intelligence System
 

@@ -165,7 +165,7 @@ class OperatingRuntimeTests(unittest.TestCase):
             store.db.execute("PRAGMA user_version=8")
         fresh=Core(Memory(self.path))
         self.assertEqual(fresh.execute("recall x").text,"preserved")
-        self.assertIn("schema=9",fresh.execute("health").text)
+        self.assertIn("schema=10",fresh.execute("health").text)
         self.assertIn("enabled=(none)",fresh.execute("runtime-status").text)
 
 

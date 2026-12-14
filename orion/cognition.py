@@ -72,6 +72,9 @@ def canonical_phrase(text):
 
 EXACT = MappingProxyType({
     "what time is it": "time", "كم الساعة": "time", "شكد الساعة": "time",
+    "شنو عندي اليوم": "due", "شنو عندي هسه": "due",
+    "وريني مهامي": "tasks", "شعندي مهام": "tasks", "شكد الوقت": "time",
+    "شكد الساعه": "time", "وريني التذكيرات": "reminders",
     "show tasks": "tasks", "show my tasks": "tasks", "اعرض مهامي": "tasks", "شنو مهامي": "tasks",
     "show reminders": "reminders", "اعرض التذكيرات": "reminders",
     "what is due": "due", "شنو المستحق": "due",
@@ -84,8 +87,8 @@ PATTERNS = (
     (r"(?:remember|احفظ) (\S+?)\s*=\s*(.+)", "remember"),
     (r"(?:recall|استرجع) (\S+)", "recall"),
     (r"(?:search for|ابحث عن) (.+)", "search"),
-    (r"(?:add task|أضف مهمة|اضف مهمة) (.+)", "task-add"),
-    (r"(?:complete task|انجز مهمة|أنجز مهمة) ([0-9]+)", "task-done"),
+    (r"(?:add task|أضف مهمة|اضف مهمة|ضيف مهمة|ضيفلي مهمة|سجلي مهمة|ضيفلي مهمه) (.+)", "task-add"),
+    (r"(?:complete task|انجز مهمة|أنجز مهمة|خلصت المهمة|كملت مهمة) ([0-9٠-٩]+)", "task-done"),
     (r"(?:reopen task|افتح مهمة) ([0-9]+)", "task-reopen"),
     (r"(?:edit task|عدل مهمة) ([0-9]+)\s*=\s*(.+)", "task-edit"),
     (r"(?:remind me at|ذكرني في) (\S+)\s*:\s+(.+)", "remind"),
@@ -107,6 +110,8 @@ class RulePlanner:
             match = re.fullmatch(pattern, text, flags=re.IGNORECASE)
             if match:
                 args = tuple(x.strip() for x in match.groups())
+                if tool == "task-done":
+                    args = (args[0].translate(str.maketrans("٠١٢٣٤٥٦٧٨٩","0123456789")),)
                 if tool == "project":
                     key, value = args
                     return Proposal("project", (Step("remember", (key, value)),

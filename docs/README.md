@@ -1,5 +1,7 @@
 # Documentation index
 
+[دليل تجربة 1.1 بالعربية](01-getting-started/INTELLIGENCE_AR.md)
+
 Read in order. The architecture and command reference include historical milestone notes.
 
 ## 01 — Getting started

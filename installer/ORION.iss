@@ -1,9 +1,9 @@
-#define AppVersion "1.0.0"
+#define AppVersion "1.1.0"
 [Setup]
 AppId={{AD9E9F60-AD0E-46F7-A3C7-C661CDB184CF}
 AppName=ORION
-AppVersion={#AppVersion} RC1
-AppVerName=ORION 1.0.0 RC1
+AppVersion={#AppVersion} Alpha 1
+AppVerName=ORION 1.1.0 Alpha 1
 AppPublisher=ORION
 DefaultDirName={localappdata}\Programs\ORION
 DefaultGroupName=ORION
@@ -14,13 +14,13 @@ ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0.17763
 UninstallDisplayIcon={app}\orion_desktop.exe
 OutputDir=output
-OutputBaseFilename=ORION-Setup-1.0.0-rc1-x64
+OutputBaseFilename=ORION-Setup-1.1.0-alpha1-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion=1.1.0.0
 VersionInfoDescription=ORION Personal Intelligence System
 SetupLogging=yes
 

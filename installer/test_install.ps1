@@ -5,7 +5,7 @@ $app = Join-Path $root 'app'
 New-Item -ItemType Directory $root | Out-Null
 $sentinel = Join-Path $root 'external-user-data.txt'
 Set-Content $sentinel 'keep'
-$setup = Join-Path $PSScriptRoot 'output\ORION-Setup-1.0.0-rc1-x64.exe'
+$setup = Join-Path $PSScriptRoot 'output\ORION-Setup-1.1.0-alpha1-x64.exe'
 function Run-Wait($exe,$arguments) {
     $p = Start-Process -FilePath $exe -ArgumentList $arguments -Wait -PassThru
     if ($p.ExitCode -ne 0) { throw "$exe exit code $($p.ExitCode)" }

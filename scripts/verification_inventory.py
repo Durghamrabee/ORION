@@ -10,6 +10,7 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 KINDS={
+    ".lock":"Dependency lockfile",
     ".lean":"Lean model compilation",
     ".py":"Python AST and applicable CI tests",
     ".dart":"Flutter analysis and tests",

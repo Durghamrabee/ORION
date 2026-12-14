@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet('general','coding','engineering','all')]
+    [ValidateSet('general','coding','engineering','memory','all')]
     [string]$Role
 )
 $ErrorActionPreference = 'Stop'
@@ -8,6 +8,7 @@ $models = [ordered]@{
     general = 'qwen3.5:4b'
     coding = 'qwen2.5-coder:7b'
     engineering = 'deepseek-r1:8b'
+    memory = 'bge-m3'
 }
 $ollama = Get-Command ollama -ErrorAction Stop
 $selected = if ($Role -eq 'all') { @($models.Values) } else { @($models[$Role]) }

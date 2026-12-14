@@ -58,6 +58,24 @@ def hardware_info(root):
     return result
 
 
+def gpu_usage():
+    # NVML only. Leave unavailable sensors unknown.
+    try:
+        import pynvml as nv
+    except ImportError:
+        return {}
+    try:
+        nv.nvmlInit()
+        try:
+            loads=[nv.nvmlDeviceGetUtilizationRates(nv.nvmlDeviceGetHandleByIndex(i)).gpu
+                   for i in range(nv.nvmlDeviceGetCount())]
+            return {"gpu_percent":max(loads)} if loads else {}
+        finally:
+            nv.nvmlShutdown()
+    except (nv.NVMLError, OSError):
+        return {}
+
+
 def metrics():
     ps=psutil_backend()
     # A short measured interval avoids the meaningless first nonblocking sample.
@@ -67,7 +85,7 @@ def metrics():
     except (ps.Error,OSError):
         raise SystemProbeError("Resource measurement unavailable.") from None
     return {"cpu_percent":cpu,"ram_percent":ram.percent,"ram_total_bytes":ram.total,
-            "ram_available_bytes":ram.available}
+            "ram_available_bytes":ram.available, **gpu_usage()}
 
 
 def network_status():

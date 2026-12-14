@@ -1,4 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'companion.dart';
+import 'knowledge.dart';
+import 'labels.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'core_client.dart';
@@ -8,27 +13,51 @@ const bg=Color(0xff071019), panel=Color(0xff101e2b), cyan=Color(0xff67e8f9), mut
 
 void main(List<String> args)=>runApp(OrionApp(client:LocalCoreClient(enableFull:args.contains('--full'))));
 
-class OrionApp extends StatelessWidget {
+class OrionApp extends StatefulWidget {
   const OrionApp({super.key,required this.client});
   final CoreClient client;
   @override
+  State<OrionApp> createState()=>_OrionAppState();
+}
+class _OrionAppState extends State<OrionApp>{
+  bool arabic=Platform.isAndroid || Platform.localeName.startsWith('ar');
+  @override
   Widget build(BuildContext context)=>MaterialApp(
+    locale:Locale(arabic?'ar':'en'),
+    supportedLocales:const [Locale('en'),Locale('ar')],
+    localizationsDelegates:GlobalMaterialLocalizations.delegates,
     title:'ORION / Ω',debugShowCheckedModeBanner:false,
     theme:ThemeData.dark(useMaterial3:true).copyWith(
       scaffoldBackgroundColor:bg,
       colorScheme:const ColorScheme.dark(primary:cyan,surface:panel),
       inputDecorationTheme:const InputDecorationTheme(border:OutlineInputBorder())),
-    home:CommandCenter(client:client));
+    home:Platform.isAndroid?const Companion():CommandCenter(client:widget.client,toggle:()=>setState(()=>arabic=!arabic)));
 }
 
 class CommandCenter extends StatefulWidget {
-  const CommandCenter({super.key,required this.client});
+  const CommandCenter({super.key,required this.client,required this.toggle});
+  final VoidCallback toggle;
   final CoreClient client;
   @override
   State<CommandCenter> createState()=>_CommandCenterState();
 }
 
 class _CommandCenterState extends State<CommandCenter>{
+  String tr(String label)=>translate(context,label);
+
+  void knowledge(){
+    final transcript=<List<String>>[];
+    var remaining=46000;
+    for(final (who,text) in messages.reversed){
+      if(who!='YOU'&&!who.startsWith('ORION · '))continue;
+      final row=[who=='YOU'?'YOU':'ORION',String.fromCharCodes(text.runes.take(4096))];
+      remaining-=utf8.encode(jsonEncode(row)).length+1;
+      if(remaining<0)break;
+      if(row.last.isNotEmpty)transcript.add(row);
+    }
+    Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>KnowledgeDesk(
+      client:client,transcript:transcript.reversed.toList())));
+  }
   final input=TextEditingController(), scroll=ScrollController();
   final messages=<(String,String)>[
     ('ORION','Ready. Try: show tasks | add task Review ORION | daily briefing')];
@@ -72,7 +101,7 @@ class _CommandCenterState extends State<CommandCenter>{
 
   Future<void> send([String? shortcut])async{
     if(busy||!client.connected)return;
-    if(pending!=null){append('ORION','Approve or cancel the pending plan first.');return;}
+    if(pending!=null){append('ORION',tr('Approve or cancel the pending plan first.'));return;}
     final text=(shortcut??input.text).trim();
     if(text.isEmpty||text.length>2048)return;
     input.clear();append('YOU',text);
@@ -95,10 +124,10 @@ class _CommandCenterState extends State<CommandCenter>{
 
   Future<bool> confirm(String title,String text)async=>
     await showDialog<bool>(context:context,builder:(context)=>AlertDialog(
-      title:Text(title),content:SingleChildScrollView(child:SelectableText(text)),
+      title:Text(tr(title)),content:SingleChildScrollView(child:SelectableText(tr(text))),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(context,false),child:const Text('Cancel')),
-        FilledButton(onPressed:()=>Navigator.pop(context,true),child:const Text('Confirm')),
+        TextButton(onPressed:()=>Navigator.pop(context,false),child:Text(tr('Cancel'))),
+        FilledButton(onPressed:()=>Navigator.pop(context,true),child:Text(tr('Confirm'))),
       ]))??false;
 
   Future<void> approve()async{
@@ -135,19 +164,19 @@ class _CommandCenterState extends State<CommandCenter>{
     if(disabled||pending!=null)return;
     var candidate=localModel??'';
     final chosen=await showDialog<String>(context:context,builder:(context)=>AlertDialog(
-      title:const Text('Intelligence settings'),
+      title:Text(tr('Intelligence settings')),
       content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,
         crossAxisAlignment:CrossAxisAlignment.start,children:[
-          const Text('Rules run first. Optional Ollama handles unmatched requests through localhost only. Install Ollama and download a model separately. The request text is sent to that local service; no database context is added.'),
+          Text(tr('Rules run first. Optional Ollama handles unmatched requests through localhost only. Install Ollama and download a model separately. The request text is sent to that local service; no database context is added.')),
           const SizedBox(height:16),
           TextFormField(initialValue:candidate,maxLength:128,
-            decoration:const InputDecoration(labelText:'Ollama model (e.g. qwen2.5:3b)'),
+            decoration:InputDecoration(labelText:tr('Ollama model (e.g. qwen2.5:3b)')),
             onChanged:(value)=>candidate=value),
         ])),
       actions:[
-        TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Cancel')),
-        TextButton(onPressed:()=>Navigator.pop(context,''),child:const Text('Rules only')),
-        FilledButton(onPressed:()=>Navigator.pop(context,candidate.trim()),child:const Text('Use local model')),
+        TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr('Cancel'))),
+        TextButton(onPressed:()=>Navigator.pop(context,''),child:Text(tr('Rules only'))),
+        FilledButton(onPressed:()=>Navigator.pop(context,candidate.trim()),child:Text(tr('Use local model'))),
       ]));
     if(!mounted||chosen==null)return;
     if(chosen.isNotEmpty&&!RegExp(r'^[A-Za-z0-9][A-Za-z0-9._:/-]{0,127}$').hasMatch(chosen)){
@@ -163,22 +192,22 @@ class _CommandCenterState extends State<CommandCenter>{
     if(r['ok']!=true){showResult(r);return;}
     final tools=r['tools'] as List;
     await showDialog<void>(context:context,builder:(context)=>AlertDialog(
-      title:const Text('Security · Cognitive tools'),
+      title:Text(tr('Security · Cognitive tools')),
       content:SizedBox(width:480,child:SingleChildScrollView(child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
-          const Text('SAFE: read only. MONITOR: personal-data reads (normal audit). ASK: exact approval required. BLOCK: unavailable or denied. This catalog is not an OS sandbox.'),
+          Text(tr('SAFE: read only. MONITOR: personal-data reads (normal audit). ASK: exact approval required. BLOCK: unavailable or denied. This catalog is not an OS sandbox.')),
           const SizedBox(height:12),
           for(final tool in tools) Padding(padding:const EdgeInsets.symmetric(vertical:4),
             child:Row(children:[Expanded(child:Text(tool['tool'].toString())),
               Text(tool['risk'].toString().toUpperCase(),style:const TextStyle(color:cyan))])),
         ]))),
-      actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Close'))]));
+      actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr('Close')))]));
   });
 
   Future<void> stageMission() async {
     final plan=pending;
     if(plan==null||busy)return;
-    if(!await confirm('Stage pending mission','Rehearse and save this exact plan as a pending mission. It will NOT execute.\n\n'+planDescription(plan))||!mounted)return;
+    if(!await confirm('Stage pending mission',tr('Rehearse and save this exact plan as a pending mission. It will NOT execute.')+'\n\n'+planDescription(plan))||!mounted)return;
     await run(()async{
       final r=await client.call('mission-stage',{'plan':plan,'request_id':pendingId,'confirmed':true});
       if(!mounted)return;
@@ -199,25 +228,25 @@ class _CommandCenterState extends State<CommandCenter>{
       if(listing['ok']!=true){showResult(listing);return;}
       var id='';
       final selection=await showDialog<String>(context:context,builder:(context)=>AlertDialog(
-        title:const Text('Missions · Local queue'),
+        title:Text(tr('Missions · Local queue')),
         content:SizedBox(width:520,child:SingleChildScrollView(child:Column(
           crossAxisAlignment:CrossAxisAlignment.start,mainAxisSize:MainAxisSize.min,children:[
-            const Text('Pending jobs never run without exact approval. No automatic worker is started by this panel.'),
+            Text(tr('Pending jobs never run without exact approval. No automatic worker is started by this panel.')),
             const SizedBox(height:12),
             SelectableText(status['text'].toString()),
             const Divider(),
             SelectableText(listing['text'].toString()),
             const SizedBox(height:12),
-            TextFormField(decoration:const InputDecoration(labelText:'Mission ID for review'),
+            TextFormField(decoration:InputDecoration(labelText:tr('Mission ID for review')),
               keyboardType:TextInputType.number,maxLength:19,onChanged:(v)=>id=v.trim()),
             Wrap(spacing:8,runSpacing:6,children:[
-              OutlinedButton(onPressed:()=>Navigator.pop(context,'review'),child:const Text('Review mission')),
-              OutlinedButton(onPressed:()=>Navigator.pop(context,'mission-stop'),child:const Text('Stop queue')),
-              OutlinedButton(onPressed:()=>Navigator.pop(context,'mission-resume'),child:const Text('Enable queue')),
-              OutlinedButton(onPressed:()=>Navigator.pop(context,'mission-run'),child:const Text('Run one approved job')),
+              OutlinedButton(onPressed:()=>Navigator.pop(context,'review'),child:Text(tr('Review mission'))),
+              OutlinedButton(onPressed:()=>Navigator.pop(context,'mission-stop'),child:Text(tr('Stop queue'))),
+              OutlinedButton(onPressed:()=>Navigator.pop(context,'mission-resume'),child:Text(tr('Enable queue'))),
+              OutlinedButton(onPressed:()=>Navigator.pop(context,'mission-run'),child:Text(tr('Run one approved job'))),
             ]),
           ]))),
-        actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Close'))]));
+        actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr('Close')))]));
       if(!mounted||selection==null)return;
       if(selection=='review'){
         if(!RegExp(r'^[0-9]{1,19}$').hasMatch(id)){
@@ -230,9 +259,9 @@ class _CommandCenterState extends State<CommandCenter>{
           title:Text('Review mission #'+id),
           content:SingleChildScrollView(child:SelectableText(review['text'].toString())),
           actions:[
-            TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Close')),
-            TextButton(onPressed:()=>Navigator.pop(context,'mission-cancel'),child:const Text('Cancel job')),
-            FilledButton(onPressed:()=>Navigator.pop(context,'mission-approve'),child:const Text('Approve exact job')),
+            TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr('Close'))),
+            TextButton(onPressed:()=>Navigator.pop(context,'mission-cancel'),child:Text(tr('Cancel job'))),
+            FilledButton(onPressed:()=>Navigator.pop(context,'mission-approve'),child:Text(tr('Approve exact job'))),
           ]));
         if(!mounted||choice==null)return;
         if(!await confirm('Confirm mission action',review['text'].toString())||!mounted)return;
@@ -268,10 +297,10 @@ class _CommandCenterState extends State<CommandCenter>{
       }else if(method=='screen-preview'){
         final bytes=base64Decode(r['image'] as String);
         await showDialog<void>(context:context,builder:(context)=>AlertDialog(
-          title:const Text('Local screen preview'),
+          title:Text(tr('Local screen preview')),
           content:SizedBox(width:850,child:SingleChildScrollView(child:Column(
             mainAxisSize:MainAxisSize.min,children:[Image.memory(bytes),SelectableText(r['text'].toString())]))),
-          actions:[TextButton(onPressed:()=>Navigator.pop(context),child:const Text('Close'))]));
+          actions:[TextButton(onPressed:()=>Navigator.pop(context),child:Text(tr('Close')))]));
       }else{showResult(r);}
     });
   }
@@ -281,17 +310,18 @@ class _CommandCenterState extends State<CommandCenter>{
     decoration:BoxDecoration(color:panel,borderRadius:BorderRadius.circular(12),border:Border.all(color:const Color(0xff244051))),
     child:child);
   Widget action(IconData icon,String label,VoidCallback? callback)=>OutlinedButton.icon(
-    onPressed:callback,icon:Icon(icon,size:18),label:Text(label));
+    onPressed:callback,icon:Icon(icon,size:18),label:Text(tr(label)));
   bool get disabled=>busy||!client.connected;
 
   Widget sidebar()=>card(SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
     const SizedBox(height:170,child:OrionOrb()),
-    const Center(child:Text('ORION / FLUTTER RC',style:TextStyle(color:cyan))),
+    const Center(child:Text('ORION / 1.1 ALPHA',style:TextStyle(color:cyan))),
     const SizedBox(height:20),
+    action(Icons.menu_book,'Library & agents',disabled?null:knowledge),
     action(Icons.speed,'System Metrics',disabled?null:refreshMetrics),
     action(Icons.task_alt,'Tasks',disabled?null:()=>send('show tasks')),
     action(Icons.calendar_today,'Daily Briefing',disabled?null:()=>send('daily briefing')),
-    action(Icons.search,'Memory Search',disabled?null:(){input.text='search for ';input.selection=TextSelection.collapsed(offset:input.text.length);}),
+    action(Icons.search,'Memory Search',disabled?null:(){input.text=tr('search for ');input.selection=TextSelection.collapsed(offset:input.text.length);}),
     action(Icons.verified_user_outlined,'Readiness Check',disabled?null:readiness),
     action(Icons.psychology_outlined,'Intelligence',disabled||pending!=null?null:modelSettings),
     action(Icons.security,'Security',disabled?null:securityCatalog),
@@ -301,7 +331,7 @@ class _CommandCenterState extends State<CommandCenter>{
     action(Icons.description_outlined,'Notepad',disabled||!client.full?null:()=>localAction('desktop-launch','Open Notepad',{'name':'notepad'})),
     action(Icons.calculate_outlined,'Calculator',disabled||!client.full?null:()=>localAction('desktop-launch','Open Calculator',{'name':'calculator'})),
     const SizedBox(height:12),
-    const Text('LOCAL FIRST\nNo remote connection',style:TextStyle(color:muted,fontSize:12)),
+    Text(tr('Local desktop session'),style:TextStyle(color:muted,fontSize:12)),
   ])));
 
   Widget meter(String label,String key){
@@ -315,17 +345,17 @@ class _CommandCenterState extends State<CommandCenter>{
       ]));
   }
   Widget statusPanel()=>card(SingleChildScrollView(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    const Text('SYSTEM METRICS',style:TextStyle(color:cyan,fontWeight:FontWeight.bold)),
-    meter('CPU','cpu_percent'),meter('RAM','ram_percent'),const Divider(),
-    Text('LOCAL STATUS\n'+(client.connected?'Transport available':'Disconnected')),
+    Text(tr('SYSTEM METRICS'),style:TextStyle(color:cyan,fontWeight:FontWeight.bold)),
+    meter('CPU','cpu_percent'),meter('RAM','ram_percent'),meter('GPU','gpu_percent'),const Divider(),
+    Text(tr('Local status')+'\n'+tr(client.connected?'Transport available':'Disconnected')),
     const SizedBox(height:12),
-    Text('Mode: '+(localModel==null?'rules / offline':'rules + local Ollama')+'\nLast route: '+lastRoute+'\nInteraction: '+(client.full?'opt-in enabled':'disabled'),style:const TextStyle(color:muted)),
+    Text(tr('Mode: ')+tr(localModel==null?'rules / offline':'rules + local Ollama')+'\n'+tr('Last route: ')+lastRoute+'\n'+tr('Interaction: ')+tr(client.full?'opt-in enabled':'disabled'),style:const TextStyle(color:muted)),
     const SizedBox(height:12),
-    const Text('Metrics are measured on request. No simulated values.',style:TextStyle(color:muted)),
+    Text(tr('Metrics are measured on request. No simulated values.'),style:TextStyle(color:muted)),
   ])));
 
   Widget center()=>card(Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
-    const Text('COMMAND CENTER / ENGLISH',style:TextStyle(color:cyan,fontSize:17,fontWeight:FontWeight.w700)),
+    Text(tr('COMMAND CENTER / ENGLISH'),style:TextStyle(color:cyan,fontSize:17,fontWeight:FontWeight.w700)),
     const SizedBox(height:12),
     Expanded(child:ListView.builder(controller:scroll,itemCount:messages.length,itemBuilder:(context,i){
       final (who,text)=messages[i];
@@ -333,15 +363,15 @@ class _CommandCenterState extends State<CommandCenter>{
         decoration:BoxDecoration(color:bg,borderRadius:BorderRadius.circular(8),
           border:Border.all(color:who=='YOU'?muted.withAlpha(80):cyan.withAlpha(75))),
         padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text(who,style:const TextStyle(color:cyan,fontWeight:FontWeight.bold)),
-          const SizedBox(height:6),SelectableText(text),
+          Text(tr(who),style:const TextStyle(color:cyan,fontWeight:FontWeight.bold)),
+          const SizedBox(height:6),SelectableText(i==0&&who=='ORION'?tr(text):text),
         ])));
     })),
     TextField(controller:input,enabled:!disabled,maxLength:2048,onSubmitted:(_)=>send(),
-      decoration:const InputDecoration(hintText:'Enter your request...',counterText:'')),
+      decoration:InputDecoration(hintText:tr('Enter your request...'),counterText:'')),
     const SizedBox(height:10),
     Wrap(spacing:8,runSpacing:6,children:[
-      FilledButton.icon(onPressed:disabled?null:()=>send(),icon:const Icon(Icons.send),label:const Text('Send')),
+      FilledButton.icon(onPressed:disabled?null:()=>send(),icon:const Icon(Icons.send),label:Text(tr('Send'))),
       action(Icons.mic,'Mic · 5s',disabled||!client.full?null:()=>localAction('voice-listen','Record locally for five seconds')),
       action(Icons.volume_up,'Speak',disabled||!client.full||lastResponse==null?null:
         ()=>localAction('voice-speak','Speak response',{'text':lastResponse!.substring(0,math.min(lastResponse!.length,1500))})),
@@ -352,7 +382,7 @@ class _CommandCenterState extends State<CommandCenter>{
     ]),
     const Divider(),
     Wrap(spacing:8,runSpacing:6,children:[
-      FilledButton(onPressed:busy||pending==null?null:approve,child:const Text('Approve Exact Plan')),
+      FilledButton(onPressed:busy||pending==null?null:approve,child:Text(tr('Approve Exact Plan'))),
       action(Icons.science_outlined,'Simulate',busy||pending==null?null:simulate),
       action(Icons.playlist_add,'Stage Mission',busy||pending==null?null:stageMission),
       action(Icons.cancel_outlined,'Cancel Plan',busy||pending==null?null:(){
@@ -368,8 +398,9 @@ class _CommandCenterState extends State<CommandCenter>{
     return Scaffold(
       appBar:AppBar(backgroundColor:bg,title:const Text('Ω  ORION',style:TextStyle(color:cyan,fontWeight:FontWeight.bold)),
         actions:[
+          TextButton(onPressed:busy?null:widget.toggle,child:Text(tr('العربية'))),
           if(busy)const Padding(padding:EdgeInsets.all(14),child:SizedBox.square(dimension:18,child:CircularProgressIndicator(strokeWidth:2))),
-          Padding(padding:const EdgeInsets.all(12),child:Center(child:Text(state,style:const TextStyle(color:cyan,fontSize:11)))),
+          if(medium)Padding(padding:const EdgeInsets.all(12),child:Center(child:Text(tr(state),style:const TextStyle(color:cyan,fontSize:11)))),
           if(!wide)Builder(builder:(context)=>IconButton(onPressed:()=>Scaffold.of(context).openEndDrawer(),icon:const Icon(Icons.speed))),
         ]),
       drawer:medium?null:Drawer(backgroundColor:bg,child:SafeArea(child:sidebar())),

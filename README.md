@@ -1,12 +1,17 @@
 # ORION / Ω — Personal Intelligence System
 
-**1.0.0 RC1** · Flutter/Dart desktop · Python core · SQLite · Local-first
+**1.1.0 Alpha 1** · Flutter desktop and Android companion · Python · SQLite / SQLCipher
 
-ORION is a personal desktop assistant with an offline rule-based planner, memory,
-tasks, goals, reminders, approved execution, local system inspection, and opt-in
-voice, screen and desktop adapters. The current Windows x64 Flutter build passed
-automated analysis, widget/IPC tests and release packaging. Native device acceptance
-on the owner's computer is still pending.
+[دليل التشغيل بالعربية](docs/01-getting-started/INTELLIGENCE_AR.md)
+
+This development build adds Arabic navigation, document retrieval with source locations,
+optional local embeddings, advisory specialists with a separate review step, explicit
+conversation saving, PID plots and PDF export. The desktop starts offline. Optional
+Ollama models, speech models and licensed simulation tools require local installation.
+
+**Before opening existing data**, use `python -m orion --backup NEW_FILE`.
+Schema v10 adds the library and conversation tables. Older builds cannot open a
+migrated database. For a separate trial, choose a new path in `ORION_DB`.
 
 ## 01 · Start here
 
@@ -18,14 +23,11 @@ on the owner's computer is still pending.
 | 4 | Run [Start-ORION.cmd](Start-ORION.cmd) for the Tk fallback, or [Start-ORION-Flutter.cmd](Start-ORION-Flutter.cmd) for Flutter development. |
 | 5 | Run [Check-ORION.cmd](Check-ORION.cmd) to check optional dependencies. |
 
-For the compiled Flutter executable, download the **ORION-Flutter-Windows**
-artifact from [the verified build](https://github.com/Durghamrabee/ORION/actions/runs/49263248938).
-Extract the entire archive, set ORION_PYTHON to an absolute path to the Python
-interpreter with ORION installed, then run Launch-ORION.cmd in the extracted folder.
-It is not a standalone installer. See [Flutter setup](docs/01-getting-started/FLUTTER.md).
-For Arabic instructions: [دليل التشغيل](docs/01-getting-started/START_AR.md).
-
-See [Windows installer RC1](docs/01-getting-started/INSTALLER.md) for the bundled installer workflow and verification requirements.
+For compiled builds, select the latest successful [Flutter workflow](.github/workflows/flutter.yml)
+for this branch in Actions. Use the **ORION-Windows-Installer** artifact for the
+bundled desktop app or **ORION-Android-Companion-Debug** for local Android tests.
+The separate **ORION-Flutter-Windows** archive needs an installed Python environment.
+See [installation](docs/01-getting-started/INSTALLER.md) and [feature setup](docs/01-getting-started/INTELLIGENCE_AR.md).
 
 ## 02 · Repository map
 
@@ -57,7 +59,7 @@ ORION/
 ## 04 · Development and verification
 
 ```sh
-python -m pip install -e ".[vault,system,vision]"
+python -m pip install -e ".[vault,system,vision,documents,semantic,encryption,engineering,gpu]"
 python -m unittest discover -s tests -v
 python -m benchmarks.core_benchmark --iterations 20
 python -m benchmarks.cognitive_benchmark
@@ -74,8 +76,9 @@ python -m benchmarks.cognitive_benchmark
 No mandatory paid API. Local rules mode is the default. Flutter Intelligence
 settings can opt into local Ollama for unmatched requests; OpenAI remains an
 optional CLI/Tk integration. See [Intelligence architecture](docs/02-architecture/intelligence.md). Voice models and Tesseract are not bundled.
-No remote mobile connection, always-listening mode, or physical PLC/ESP32 control.
-The local OS account is the trust boundary; ordinary SQLite data is not encrypted.
+Only the explicit --mobile mode enables a short-lived, read-only TLS listener.
+A private LAN address and a secret pairing line are required. No always-listening microphone or PLC/ESP32 actuation.
+The local OS account is the trust boundary; SQLite is plaintext unless a SQLCipher key is explicitly configured.
 Back up the database before upgrades. Do not store passwords in ordinary notes.
 
 [Changelog](docs/04-releases/CHANGELOG.md) · [Acceptance checklist](docs/04-releases/RELEASE_CHECKLIST.md)

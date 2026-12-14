@@ -32,7 +32,7 @@ try {
 # embedded runtime or on the owner's computer.
 $packages = Join-Path $runtime 'Lib\site-packages'
 New-Item -ItemType Directory $packages -Force | Out-Null
-& python -m pip install --disable-pip-version-check --target $packages "$root[system,vision,vault,voice]"
+& python -m pip install --disable-pip-version-check --target $packages "$root[system,vision,vault,voice,documents,semantic,encryption,gpu]"
 if ($LASTEXITCODE -ne 0) { throw 'Vendoring dependencies failed.' }
 @('python314.zip','.','Lib\site-packages','import site') |
     Set-Content (Join-Path $runtime 'python314._pth') -Encoding ascii
@@ -49,7 +49,7 @@ $redist = Get-ChildItem (Join-Path $vs 'VC\Redist\MSVC') -Directory |
 if (!$redist) { throw 'MSVC x64 app-local CRT missing.' }
 Copy-Item (Join-Path $redist '*.dll') $stage -Force
 $py = Join-Path $runtime 'python.exe'
-& $py -B -c "import orion,psutil,PIL,cryptography,vosk,sounddevice,pyttsx3,pytesseract; print(orion.__version__)"
+& $py -B -c "import orion,psutil,PIL,cryptography,vosk,sounddevice,pyttsx3,pytesseract,sqlcipher3,faiss,pypdf,docx,openpyxl,reportlab,pynvml; print(orion.__version__)"
 if ($LASTEXITCODE -ne 0) { throw 'Embedded dependency import failed.' }
 & python (Join-Path $PSScriptRoot 'smoke.py') $py
 if ($LASTEXITCODE -ne 0) { throw 'Embedded RPC smoke test failed.' }
@@ -59,6 +59,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Embedded RPC smoke test failed.' }
     Set-Content (Join-Path $stage 'DEPENDENCIES.txt') -Encoding utf8
 if ($LASTEXITCODE -ne 0) { throw 'Dependency inventory failed.' }
 Copy-Item (Join-Path $root 'docs\01-getting-started\INSTALLER.md') $stage
+Copy-Item (Join-Path $root 'docs\01-getting-started\INTELLIGENCE_AR.md') $stage
 Copy-Item (Join-Path $PSScriptRoot 'THIRD_PARTY.md') $stage
 $iscc = Get-Command ISCC.exe -ErrorAction SilentlyContinue
 if ($iscc) { $compiler = $iscc.Source }
@@ -66,7 +67,7 @@ else { $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe' }
 if (!(Test-Path $compiler)) { throw 'Install Inno Setup 6.3 or later.' }
 & $compiler (Join-Path $PSScriptRoot 'ORION.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Inno Setup build failed.' }
-$setup = Join-Path $output 'ORION-Setup-1.0.0-rc1-x64.exe'
+$setup = Join-Path $output 'ORION-Setup-1.1.0-alpha1-x64.exe'
 if (!(Test-Path $setup)) { throw 'Installer was not produced.' }
 (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + (Split-Path $setup -Leaf) |
     Set-Content (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii

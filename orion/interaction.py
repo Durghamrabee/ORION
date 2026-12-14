@@ -55,10 +55,13 @@ class Interaction:
 
     def listen(self, *, seconds=5):
         self.require("voice")
-        if self.speech_model is None or not self.speech_model.is_dir():
-            raise InteractionError("Select an extracted local Vosk model first.")
         if type(seconds) is not int or not 1<=seconds<=10:
             raise InteractionError("Recording length must be 1–10 seconds.")
+        if os.environ.get("ORION_WHISPER"):
+            from .arabic_voice import transcribe
+            return transcribe(os.environ["ORION_WHISPER"],seconds)
+        if self.speech_model is None or not self.speech_model.is_dir():
+            raise InteractionError("Select an extracted local Vosk model first.")
         try:
             import sounddevice as sd
             from vosk import Model, KaldiRecognizer
@@ -100,6 +103,9 @@ class Interaction:
         self.require("voice")
         if not isinstance(text,str) or not text.strip() or len(text)>1500:
             raise InteractionError("Select a non-empty response of at most 1500 characters.")
+        if os.environ.get("ORION_PIPER"):
+            from .arabic_voice import speak
+            return speak(os.environ["ORION_PIPER"],text)
         try:
             import pyttsx3
         except ImportError as exc:

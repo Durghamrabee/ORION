@@ -6,7 +6,7 @@ recursive-include tests *.py *.md
 recursive-include benchmarks *.py *.md
 recursive-include scripts *.cmd *.md *.py
 include orion/README.md
-include flutter_app/README.md flutter_app/pubspec.yaml flutter_app/analysis_options.yaml flutter_app/.gitignore
+include flutter_app/pubspec.lock flutter_app/README.md flutter_app/pubspec.yaml flutter_app/analysis_options.yaml flutter_app/.gitignore
 recursive-include flutter_app/lib *.dart
 recursive-include flutter_app/test *.dart
 recursive-include .github/workflows *.yml

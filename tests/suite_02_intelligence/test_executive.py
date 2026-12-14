@@ -200,7 +200,7 @@ class ExecutiveTests(unittest.TestCase):
         fresh=Core(Memory(path))
         self.assertIn("priority=3",fresh.execute("next-tasks").text)
         self.assertEqual(fresh.execute("recall saved").text,"value")
-        self.assertIn("schema=9",fresh.execute("health").text)
+        self.assertIn("schema=10",fresh.execute("health").text)
 
 
 if __name__=="__main__":

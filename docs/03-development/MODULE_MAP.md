@@ -16,7 +16,7 @@ Flutter: flutter_app/lib/main.dart is the command center; core_client.dart is th
 bounded process transport. Flutter does not import Python modules directly.
 
 Dependency direction: UI -> adapters -> core/policy -> storage. Optional native
-actions remain outside model tools and the transactional queue. Schema remains v9.
+actions remain outside model tools and the transactional queue. Schema v10 adds the document library and saved conversation tables.
 
 See [architecture](../02-architecture/architecture.md), [test map](../../tests/README.md).
 

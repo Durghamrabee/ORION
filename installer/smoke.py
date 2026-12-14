@@ -21,6 +21,10 @@ def main():
             return response
 
         assert call("system-metrics")["ok"]
+        assert call("team-route",role="auto",text="PID")["text"]=="engineering"
+        assert call("engineering-analysis",tool="pid",inputs={"gain":1,"tau":2,"target":1},
+                    confirmed=True,pdf=True)["ok"]
+        assert len(list((root/"reports").glob("*.pdf")))==1
         plan=call("prepare",text="add task Installer smoke")["plan"]
         assert call("simulate",plan=plan)["code"]=="simulated"
         assert call("execute",plan=plan)["code"]=="approval_required"

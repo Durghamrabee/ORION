@@ -1,6 +1,7 @@
 """Explicit lab operations; isolated from cognitive tools and stored missions."""
 from .registry import catalog as agent_catalog
 from .local import ask,valid_prompt
+from .team import permitted
 from .coding import check_python
 from ..engineering.calculations import calculate,catalog as formula_catalog
 
@@ -8,7 +9,7 @@ from ..engineering.science import polynomial,step_response,DependencyMissing
 from ..engineering.plc import simulate
 from ..engineering.telemetry import parse_line
 
-METHODS=frozenset({"lab-catalog","agent-ask","engineering-calculate","coding-check",
+METHODS=frozenset({"engineering-analysis","lab-catalog","agent-ask","engineering-calculate","coding-check",
                    "engineering-symbolic","engineering-control","engineering-plc","engineering-telemetry"})
 
 
@@ -19,9 +20,25 @@ def dispatch_lab(core,data):
         return result(False,"permission_denied","Lab access denied by local policy.")
     method=data["method"]
     base={"protocol","method"}
+    if method=="engineering-analysis" and set(data)==base|{"tool","inputs","pdf","confirmed"}:
+        from ..engineering.analysis import analyze, report, summarize
+        if data["confirmed"] is not True or type(data["pdf"]) is not bool:
+            return result(False,"approval_required","Confirm analysis and any requested PDF export.")
+        if data["pdf"] and not core.policy.allows("reports","write"):
+            return result(False,"permission_denied","Export denied.")
+        try:
+            value=analyze(data["tool"],data["inputs"])
+            text=summarize(value)
+            if data["pdf"]:
+                text+="\nPDF · "+str(report(core.memory.path.parent,value))
+            return result(True,"analyzed",text,analysis=value)
+        except (DependencyMissing,ImportError):
+            return result(False,"dependency_missing","Check reportlab, engineering packages or local simulator.")
+        except Exception:
+            return result(False,"unavailable","Check analysis inputs and local tools.")
     if method=="lab-catalog" and set(data)==base:
         return result(True,"ok","Local AI and engineering lab.",
-                      agents=agent_catalog(),formulas=formula_catalog())
+                      agents=[a for a in agent_catalog() if permitted(core,a["id"])],formulas=formula_catalog())
     if method=="engineering-calculate" and set(data)==base|{"formula","inputs"}:
         calculation=calculate(data["formula"],data["inputs"])
         text="\n".join(f"{key} = {value:.10g}" for key,value in calculation["outputs"].items())
@@ -59,6 +76,8 @@ def dispatch_lab(core,data):
         from .registry import PROFILES
         if not isinstance(data["role"],str) or data["role"] not in PROFILES or not valid_prompt(data["text"]):
             raise ValueError("Invalid agent request")
+        if not permitted(core,data["role"]):
+            return result(False,"permission_denied","Agent denied by local policy.")
         try:
             answer=ask(data["role"],data["text"])
         except Exception:

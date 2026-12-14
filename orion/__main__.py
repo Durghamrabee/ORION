@@ -1,5 +1,7 @@
 """Local CLI; single-command JSON mode for future adapters."""
 import argparse
+import os
+from .storage import key_from_file
 import getpass
 import warnings
 import json
@@ -35,11 +37,13 @@ def printable(text):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="ORION personal assistant")
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("--db", type=Path, default=Path.home() / ".orion" / "memory.sqlite3")
+    parser.add_argument("--db", type=Path, default=os.environ.get("ORION_DB") or Path.home() / ".orion" / "memory.sqlite3")
     parser.add_argument("--read-only", action="store_true", help="Deny user data writes; audit still writes.")
     parser.add_argument("--system",action="store_true",help="Opt in to local read-only system inspection")
     parser.add_argument("--workspace",type=Path,help="Explicit absolute directory for read-only text files; requires --system")
-    parser.add_argument("--config", type=Path, help="Trusted local JSON configuration")
+    parser.add_argument("--config", type=Path, default=os.environ.get("ORION_CONFIG"), help="Trusted local JSON configuration")
+    parser.add_argument("--db-key-file", type=Path, default=os.environ.get("ORION_DB_KEY_FILE"))
+    parser.add_argument("--daily-backups", type=Path, default=os.environ.get("ORION_DAILY_BACKUPS"))
     parser.add_argument("--vault-key-file", type=Path, help="Optional local encryption key file")
     parser.add_argument("--request-id", help="Idempotency key for --workflow or approved --ask")
     parser.add_argument("--approve", help="Exact plan fingerprint for --ask")
@@ -47,6 +51,7 @@ def main(argv=None):
     parser.add_argument("--provider",choices=("rules","ollama","openai"),default="rules",help="Opt-in model fallback; OpenAI sends unmatched requests to cloud")
     parser.add_argument("--model",help="Explicit model name for selected provider")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--mobile",metavar="LAN_IP",help="Start a 15-minute read-only paired TLS companion")
     modes.add_argument("--gui",action="store_true",help="Open the local ORION desktop interface")
     modes.add_argument("--ask", help="Plan a bilingual request; preview only unless --approve is supplied for writes")
     modes.add_argument("--workflow", type=Path, help="Execute a JSON array of commands atomically")
@@ -55,6 +60,7 @@ def main(argv=None):
     modes.add_argument("--runtime",action="store_true",help="Run bounded foreground built-in services")
     modes.add_argument("--queue-worker", action="store_true", help="Drain at most 20 approved local jobs, then exit")
     modes.add_argument("--watch", action="store_true", help="Poll due reminders while foreground process runs")
+    modes.add_argument("--encrypt-to", type=Path, help="Create a new encrypted copy of --db using --db-key-file")
     modes.add_argument("--backup", type=Path, metavar="NEW_FILE", help="Snapshot current database")
     modes.add_argument("--recover-from", type=Path, metavar="BACKUP", help="Recover into a new --db file")
     parser.add_argument("--json", action="store_true", help="Structured output for --command, --workflow or --ask")
@@ -80,21 +86,31 @@ def main(argv=None):
         parser.error("--dry-run requires --ask or --workflow without approval/request ID")
     if args.approve is not None and args.ask is None:
         parser.error("--approve requires --ask")
-    if args.provider != "rules" and (not args.model or any((args.command is not None,args.workflow is not None,args.watch,args.queue_worker,args.rpc,args.runtime,args.backup,args.recover_from))):
+    if args.provider != "rules" and (not args.model or any((args.command is not None,args.workflow is not None,args.watch,args.queue_worker,args.rpc,args.runtime,args.backup,args.recover_from,args.encrypt_to,args.mobile is not None))):
         parser.error("Model provider requires --model and --ask or interactive mode")
     if args.provider == "rules" and args.model is not None:
         parser.error("--model requires a model provider")
     try:
         settings = Settings.load(args.config)
         permissions = settings.permissions & {"read"} if args.read_only else settings.permissions
+        key = key_from_file(args.db_key_file)
+        if args.encrypt_to:
+            if not {"read","write"} <= permissions or key is None:
+                parser.error("--encrypt-to requires read/write and a separate --db-key-file")
+            snapshot(args.db,args.encrypt_to,key=key,encrypt=True)
+            print("Encrypted copy created. Keep the original until you verify the copy.")
+            return 0
         if args.backup or args.recover_from:
             # Backup/recovery are operator-only CLI operations; respect local policy.
             if "read" not in permissions or (args.recover_from and "write" not in permissions):
                 parser.exit(1, "Permission denied.\n")
-            snapshot(args.db, args.backup) if args.backup else snapshot(args.recover_from, args.db, recovery=True)
+            snapshot(args.db,args.backup,key=key) if args.backup else snapshot(args.recover_from,args.db,recovery=True,key=key)
             print("Snapshot saved." if args.backup else "Recovery saved to new database.")
             return 0
-        memory = Memory(args.db)
+        if args.daily_backups and {"read","write"} <= permissions and args.db.expanduser().is_file() and args.db.expanduser().stat().st_size:
+            from .backup import daily_backup
+            daily_backup(args.db,args.daily_backups,key=key)
+        memory = Memory(args.db,key=key)
         vault = Vault.from_file(args.vault_key_file) if args.vault_key_file else None
         workspace = Workspace(args.workspace) if args.workspace is not None else None
         core = Core(memory, permissions, plugins=settings.plugins, denied=settings.denied, vault=vault,
@@ -105,6 +121,16 @@ def main(argv=None):
         planner = Orchestrator(ModelPlanner(args.provider,args.model,CognitiveEngine(core).available_tools())) if args.provider!="rules" else Orchestrator()
     except ValueError:
         parser.exit(1,"Invalid model configuration or missing API key.\n")
+    if args.mobile is not None:
+        from .mobile import serve
+        try:
+            print("Read-only companion for tasks, goals, due reminders and health. Keep the pairing line private. Ctrl+C stops.")
+            serve(core,args.mobile)
+        except KeyboardInterrupt:
+            pass
+        except (OSError,ImportError,ValueError):
+            parser.exit(1,"Check mobile permission, local IPv4, port 47473 and cryptography.\n")
+        return 0
     if args.gui:
         from .gui import run_gui
         from .interaction import Interaction

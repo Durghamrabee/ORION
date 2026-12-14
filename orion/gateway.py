@@ -16,14 +16,14 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def http_json(url, payload, headers, timeout):
+def http_json(url, payload, headers, timeout, *, limit=MAX_RESPONSE):
     req = urllib.request.Request(url,data=json.dumps(payload).encode("utf-8"),
                                  headers=headers,method="POST")
     # Do not forward credentials or local requests through environment proxies or redirects.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
     with opener.open(req,timeout=timeout) as response:
-        raw = response.read(MAX_RESPONSE+1)
-    if len(raw)>MAX_RESPONSE:
+        raw = response.read(limit+1)
+    if len(raw)>limit:
         raise ValueError("Provider response too large")
     return json.loads(raw.decode("utf-8"))
 

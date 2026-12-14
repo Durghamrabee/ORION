@@ -196,7 +196,7 @@ class AutonomyTests(unittest.TestCase):
         core=Core(Memory(path))
         self.assertIn("Preserved",core.execute("tasks").text)
         self.assertIn("stopped=1",core.execute("queue-status").text)
-        self.assertIn("schema=9",core.execute("health").text)
+        self.assertIn("schema=10",core.execute("health").text)
 
     def test_unrelated_database_refused(self):
         path=self.root/"other.sqlite3"

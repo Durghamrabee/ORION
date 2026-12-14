@@ -17,7 +17,7 @@ def main():
         ("benchmarks", ("*.py", "*.md")),
         ("scripts", ("*.py", "*.cmd", "*.md")),
         ("installer", ("*.iss", "*.ps1", "*.py", "*.md")),
-        ("orion", ("*.py", "README.md")),
+        ("orion", ("*.py", "*.m", "README.md")),
         ("lab", ("*.py", "*.md", "*.ps1", "*.m", "*.lean", "*.toml", "*.ino", "lean-toolchain")),
         ("flutter_app/lib", ("*.dart",)),
         ("flutter_app/test", ("*.dart",)),
@@ -27,7 +27,7 @@ def main():
             expected.update(p.relative_to(ROOT).as_posix()
                             for p in (ROOT / folder).rglob(pattern) if p.is_file())
     expected.update("flutter_app/" + name for name in
-                    ("README.md", "pubspec.yaml", "analysis_options.yaml", ".gitignore"))
+                    ("README.md", "pubspec.lock", "pubspec.yaml", "analysis_options.yaml", ".gitignore"))
     with tarfile.open(archives[0], "r:gz") as archive:
         actual = {m.name.split("/", 1)[1] for m in archive.getmembers()
                   if m.isfile() and "/" in m.name}

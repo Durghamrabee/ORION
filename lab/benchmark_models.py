@@ -23,7 +23,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run",action="store_true",required=True,
                         help="Explicitly send synthetic benchmark prompts to localhost Ollama")
-    parser.add_argument("--role",choices=tuple(PROFILES)+("all",),default="all")
+    parser.add_argument("--role",choices=tuple(sorted({role for role,_,_ in CASES}))+("all",),default="all")
     args=parser.parse_args()
     results=[]
     for role,prompt,expected in CASES:

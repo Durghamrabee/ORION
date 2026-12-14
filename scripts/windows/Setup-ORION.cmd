@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0..\.." || exit /b 1
 title ORION - Setup
-echo ORION first release candidate - local installation
+echo ORION 1.1 alpha - local installation
 if exist ".venv\Scripts\python.exe" goto install
 where py >nul 2>nul
 if errorlevel 1 goto fallback
@@ -16,7 +16,7 @@ if errorlevel 1 goto failed
 python -m venv .venv
 if errorlevel 1 goto failed
 :install
-".venv\Scripts\python.exe" -m pip install ".[system,vision,vault]"
+".venv\Scripts\python.exe" -m pip install ".[system,vision,vault,documents]"
 if errorlevel 1 goto failed
 echo.
 echo Base desktop installation complete. Optional voice packages:

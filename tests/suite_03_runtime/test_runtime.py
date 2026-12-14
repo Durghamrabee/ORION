@@ -160,7 +160,7 @@ class RuntimeTests(unittest.TestCase):
 
     def test_resources_and_diagnose(self):
         self.assertIn("disk_free_bytes=",self.core.execute("resources").text)
-        self.assertIn("registry=ok database=ok schema=9",self.core.execute("diagnose").text)
+        self.assertIn("registry=ok database=ok schema=10",self.core.execute("diagnose").text)
 
     def test_vault_unconfigured(self):
         self.assertEqual(self.core.execute("vault-put x private").code,"vault_unavailable")

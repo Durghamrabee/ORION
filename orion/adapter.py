@@ -28,6 +28,21 @@ def response(code,text):
 
 
 def dispatch(core,raw,*,interaction=None):
+    result = _dispatch(core,raw,interaction=interaction)
+    if not result["ok"]:
+        # Only fixed categories may enter the diagnostic log.
+        import sqlite3
+        code = result["code"]
+        if code in {"model_error","planner_error","device_error","unavailable","dependency_missing","interaction_error"}:
+            try:
+                with core.memory.transaction() as store:
+                    store.audit("desktop-rpc",code)
+            except (OSError,sqlite3.Error):
+                pass
+    return result
+
+
+def _dispatch(core,raw,*,interaction=None):
     """One bounded request. Capability policy comes only from the local Core."""
     try:
         if not isinstance(raw,bytes) or len(raw)>MAX_REQUEST:
@@ -39,6 +54,9 @@ def dispatch(core,raw,*,interaction=None):
         method=data.get("method")
         if not isinstance(method,str):
             raise ValueError("Invalid method")
+        from . import intelligence
+        if method in intelligence.METHODS:
+            return intelligence.dispatch(core,data)
         from .desktop_rpc import METHODS, desktop_dispatch
         if method in METHODS and interaction is not None:
             return desktop_dispatch(interaction,data)

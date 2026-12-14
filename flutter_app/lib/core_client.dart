@@ -41,10 +41,14 @@ class LocalCoreClient implements CoreClient {
     }));
     if (request.length > 65536) throw StateError('Request exceeds 64 KiB.');
     final model = Platform.environment['ORION_SPEECH_MODEL'];
+    final workspace = Platform.environment['ORION_WORKSPACE'];
+    final db = database ?? Platform.environment['ORION_DB'];
+    final settings = config ?? Platform.environment['ORION_CONFIG'];
     final args = <String>[
       '-m', 'orion', '--rpc', '--system',
-      if (database != null) ...['--db', database!],
-      if (config != null) ...['--config', config!],
+      if (db != null) ...['--db', db],
+      if (workspace != null && workspace.isNotEmpty) ...['--workspace', workspace],
+      if (settings != null) ...['--config', settings],
       if (full) ...['--desktop', '--voice', '--vision'],
       if (full && model != null && model.isNotEmpty) ...['--speech-model', model],
     ];
@@ -67,7 +71,7 @@ class LocalCoreClient implements CoreClient {
       final inputClosed = process.stdin.close();
       final values = await Future.wait<dynamic>([
         stdout, stderr, process.exitCode, inputClosed,
-      ]).timeout(const Duration(seconds: 90));
+      ]).timeout(Duration(seconds: method=='engineering-analysis'||method=='team-answer'||method.startsWith('voice-')?210:90));
       final decoded = jsonDecode(utf8.decode(values[0] as List<int>));
       if (decoded is! Map<String, dynamic> ||
           decoded['protocol'] != 1 || decoded['ok'] is! bool ||

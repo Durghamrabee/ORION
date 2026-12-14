@@ -1,6 +1,6 @@
 # Python test suites
 
-The suite order follows the software layers. Test bodies are unchanged.
+The suite order follows the software layers. Optional integrations run when their extras are installed.
 
 | Directory | Coverage |
 | --- | --- |
