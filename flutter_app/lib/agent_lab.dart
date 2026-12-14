@@ -28,6 +28,15 @@ class _AgentLabState extends State<AgentLab> {
     'engineering-plc':'{"seconds":35,"green_s":10,"yellow_s":3,"all_red_s":2,"enabled":true}',
     'engineering-telemetry':r'{"line":"{\"protocol\":1,\"seq\":0,\"uptime_ms\":1000,\"adc_raw\":2048}"}',
   };
+  static const engines=<String,String>{
+    'plc-scan':r'{"program":{"inputs":["start","stop"],"blocks":[{"id":"motor","op":"SR","args":["start","stop"]}],"outputs":["motor"],"interlocks":[]},"scans":[{"start":true,"stop":false},{"start":false,"stop":false},{"start":false,"stop":true}],"scan_ms":100}',
+    'linear-solve':r'{"matrix":[[2,1],[1,-1]],"rhs":[5,1]}',
+    'signal-spectrum':r'{"samples":[0,1,0,-1,0,1,0,-1],"sample_hz":800}',
+    'dc-network':r'{"nodes":["V","X","G"],"fixed_mv":{"V":12000,"G":0},"resistors":[{"a":"V","b":"X","ohm":1000},{"a":"X","b":"G","ohm":2000}]}',
+    'control-transfer':r'{"numerator":[1],"denominator":[1,2,1],"duration_s":5,"samples":51}',
+    'embedded-packet':r'{"schema":{"temperature":{"type":"float","min":-40,"max":125},"ready":{"type":"bool"}},"line":"{\"temperature\":23.5,\"ready\":true}"}',
+    'logic-equivalence':r'{"left":{"inputs":["A","B"],"blocks":[{"id":"Y","op":"AND","args":["A","B"]}],"outputs":["Y"],"interlocks":[]},"right":{"inputs":["A","B"],"blocks":[{"id":"Y","op":"AND","args":["B","A"]}],"outputs":["Y"],"interlocks":[]}}',
+  };
   @override
   void dispose(){input.dispose();super.dispose();}
 
@@ -46,6 +55,15 @@ class _AgentLabState extends State<AgentLab> {
         setState(()=>output='Enter the named numeric SI inputs as a JSON object.');return;
       }
       method='engineering-calculate';
+    }else if(engines.containsKey(selected)){
+      try{
+        final decoded=jsonDecode(text);
+        if(decoded is! Map<String,dynamic>)throw const FormatException();
+        fields={'operation':selected,'inputs':decoded};
+      }catch(_){
+        setState(()=>output='Enter the required typed input object.');return;
+      }
+      method='engineering-engine';
     }else if(advanced.containsKey(selected)){
       try{
         final decoded=jsonDecode(text);
@@ -82,7 +100,7 @@ class _AgentLabState extends State<AgentLab> {
     title:const Text('ORION · Engineering & AI Lab'),
     content:SizedBox(width:640,child:SingleChildScrollView(child:Column(
       crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[
-        DropdownButtonFormField<String>(value:mode,
+        DropdownButtonFormField<String>(value:mode,isExpanded:true,
           decoration:const InputDecoration(labelText:'Specialist or tool'),
           items:const [
             DropdownMenuItem(value:'general',child:Text('General · Qwen3.5 4B')),
@@ -92,10 +110,17 @@ class _AgentLabState extends State<AgentLab> {
             DropdownMenuItem(value:'syntax',child:Text('Python syntax check · offline')),
             DropdownMenuItem(value:'engineering-symbolic',child:Text('SymPy · exact polynomial roots')),
             DropdownMenuItem(value:'engineering-control',child:Text('Control · second-order step response')),
-            DropdownMenuItem(value:'engineering-plc',child:Text('PLC · traffic simulation')),
+            DropdownMenuItem(value:'engineering-plc',child:Text('Example · traffic simulation')),
+            DropdownMenuItem(value:'plc-scan',child:Text('PLC · general block interpreter')),
+            DropdownMenuItem(value:'linear-solve',child:Text('Numerical · linear systems')),
+            DropdownMenuItem(value:'signal-spectrum',child:Text('Signals · general spectrum')),
+            DropdownMenuItem(value:'dc-network',child:Text('Circuits · DC nodal analysis')),
+            DropdownMenuItem(value:'control-transfer',child:Text('Control · general transfer function')),
+            DropdownMenuItem(value:'embedded-packet',child:Text('Embedded · typed telemetry')),
+            DropdownMenuItem(value:'logic-equivalence',child:Text('Formal · Boolean equivalence')),
             DropdownMenuItem(value:'engineering-telemetry',child:Text('ESP32 · parse telemetry')),
           ],
-          onChanged:busy?null:(value){if(value!=null)setState((){mode=value;input.text=mode=='calculate'?examples[formula]!:(advanced[mode]??'');});}),
+          onChanged:busy?null:(value){if(value!=null)setState((){mode=value;input.text=mode=='calculate'?examples[formula]!:(engines[mode]??advanced[mode]??'');});}),
         if(mode=='calculate')...[
           const SizedBox(height:12),
           DropdownButtonFormField<String>(value:formula,
@@ -105,8 +130,8 @@ class _AgentLabState extends State<AgentLab> {
         ],
         const SizedBox(height:12),
         TextField(controller:input,enabled:!busy,minLines:3,maxLines:6,
-          maxLength:mode=='syntax'?12000:4096,
-          decoration:InputDecoration(labelText:mode=='calculate'||advanced.containsKey(mode)?'Input values (JSON)':mode=='syntax'?'Python source':'Prompt')),
+          maxLength:mode=='syntax'?12000:engines.containsKey(mode)?16000:4096,
+          decoration:InputDecoration(labelText:mode=='calculate'||advanced.containsKey(mode)||engines.containsKey(mode)?'Input values (JSON)':mode=='syntax'?'Python source':'Prompt')),
         FilledButton(onPressed:busy?null:submit,child:Text(busy?'Processing…':'Run')),
         const Divider(),
         SelectableText(output),
