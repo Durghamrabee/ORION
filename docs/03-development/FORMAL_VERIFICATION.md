@@ -15,3 +15,5 @@ runtime, build or physical acceptance tests.
 The inventory and generated obligations are published as CI artifacts after
 successful verification. MATLAB licensing, ESP32, real models and native devices
 remain separate acceptance work.
+
+The general PLC engine adds independent reference models for reset-dominant latches, rising edges, timer and counter reset semantics, plus Boolean laws and generated conformance checks. The traffic model remains a fixture.
