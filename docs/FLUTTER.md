@@ -6,7 +6,7 @@ readiness, and optional confirmed local audio/screen/application actions.
 No sample status or metrics are presented as actual measurements.
 
 ## Windows
-Run Setup-ORION.cmd first. Install Flutter SDK (CI uses 3.29.3) and Visual Studio
+Run Setup-ORION.cmd first. Install Flutter SDK (CI uses 3.29.3) and Visual Studio 2022
 with Desktop development with C++, then run flutter doctor -v.
 Start-ORION-Flutter.cmd generates the native Windows runner with Flutter's official
 template and runs the app. Use Start-ORION-Flutter.cmd full to enable local interaction.
@@ -28,3 +28,6 @@ capture; no cloud upload. Native device tests still required.
 CI tests widgets, real Python round-trip, analyze and Windows release build.
 Windows build artifacts require a separate Python installation with ORION package
 and ORION_PYTHON environment variable. They are not self-contained installers.
+
+## Build compatibility and distribution
+CI uses Windows Server 2022 with Visual Studio 2022 (MSVC and CMake), rather than windows-latest, to match the pinned Flutter SDK. The executable and supporting DLL/data files are distributed together. Extract all files, set ORION_PYTHON to the absolute path of the Python interpreter with the ORION package installed, then use Launch-ORION.cmd. Optional ORION_FULL=1 and ORION_SPEECH_MODEL remain supported. This package does not bundle Python or native voice/OCR dependencies.

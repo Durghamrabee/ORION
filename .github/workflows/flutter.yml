@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   flutter:
-    runs-on: windows-latest
+    runs-on: windows-2022
     env:
       ORION_INTEGRATION: "1"
     steps:
@@ -22,6 +22,15 @@ jobs:
         run: |
           $python = (Get-Command python).Source
           "ORION_PYTHON=$python" >> $env:GITHUB_ENV
+      - name: Verify Visual Studio 2022 and Flutter toolchain
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vs = & $vswhere -latest -products '*' -version '[17.0,18.0)' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project -property installationPath
+          if (!$vs) { throw 'Visual Studio 2022 C++/CMake toolchain is missing.' }
+          Write-Host "Verified Visual Studio: $vs"
+          flutter doctor -v
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Generate native Windows runner
         working-directory: flutter_app
         run: flutter create --platforms=windows --project-name=orion_desktop --no-pub .
@@ -37,6 +46,20 @@ jobs:
       - name: Build Windows desktop
         working-directory: flutter_app
         run: flutter build windows --release
+      - name: Verify release executable and runtime files
+        shell: pwsh
+        run: |
+          $release = 'flutter_app/build/windows/x64/runner/Release'
+          foreach ($file in @('orion_desktop.exe','flutter_windows.dll','data/icudtl.dat','data/flutter_assets')) {
+            if (!(Test-Path (Join-Path $release $file))) { throw "Missing build output: $file" }
+          }
+          Get-ChildItem $release
+      - name: Stage Windows launcher and distribution notes
+        shell: pwsh
+        run: |
+          $release = 'flutter_app/build/windows/x64/runner/Release'
+          Copy-Item scripts/Launch-ORION.cmd $release
+          Copy-Item docs/FLUTTER.md $release
       - uses: actions/upload-artifact@v4
         with:
           name: ORION-Flutter-Windows
