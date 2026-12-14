@@ -1,6 +1,6 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.1.8 | Local-first | Private project
+Version 0.1.9 | Local-first | Private project
 
 ORION Core is the first engineering milestone toward a personal assistant.
 This release is a deterministic command-line assistant, not a conversational AI yet.
@@ -251,3 +251,6 @@ See [autonomy](docs/autonomy.md) for the limits and [engineering review](docs/RE
 for audit corrections. The foreground --queue-worker drains at most 20 approved jobs.
 Recovery into a new file stops the queue and requires renewed approval.
 Schema v7; back up before upgrading.
+
+## v0.1.9 expansion
+Timed queue windows, approval expiry, failed-job copy with renewed approval, and local JSON adapter. See [expansion](docs/expansion.md). Schema v8 migration stops the queue and revokes old approvals.

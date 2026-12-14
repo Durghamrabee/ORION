@@ -3,6 +3,8 @@ import hashlib
 import hmac
 import json
 import unicodedata
+from datetime import timedelta, datetime
+from .scheduler import utc_stamp, parse_due
 from .contracts import Result, failure, task_id, page, offset_for
 from .workflow import REQUEST_ID, validate, WORKFLOW_ACTIONS, AbortWorkflow
 
@@ -32,8 +34,10 @@ def encode(commands):
     return json.dumps(commands,ensure_ascii=True,separators=(",",":"))
 
 
-def fingerprint(request_id,priority,commands):
-    data=json.dumps([1,request_id,priority,commands],ensure_ascii=True,separators=(",",":"))
+def fingerprint(request_id,priority,commands,start="",end=""):
+    # Preserve old unscheduled request digests; bind explicit windows to v2 digests.
+    data=json.dumps([2,request_id,priority,commands,start,end] if start or end else
+                    [1,request_id,priority,commands],ensure_ascii=True,separators=(",",":"))
     return hashlib.sha256(data.encode("ascii")).hexdigest()
 
 
@@ -45,18 +49,25 @@ def permitted(core,commands):
     return "workflow" not in core.policy.denied and all(core.allowed(c.split(maxsplit=1)[0]) for c in commands)
 
 
+JOB_COLUMNS="id,request_id,priority,payload,digest,state,code,not_before,not_after,approval_until"
+
+
 def get_job(store,i):
-    return store.db.execute("SELECT id,request_id,priority,payload,digest,state,code FROM agent_jobs WHERE id=?",(i,)).fetchone()
+    return store.db.execute("SELECT "+JOB_COLUMNS+" FROM agent_jobs WHERE id=?",(i,)).fetchone()
 
 
 def verify_job(row):
     if row is None:
         raise ValueError("Missing job")
-    i,request_id,priority,payload,digest,state,code=row
+    i,request_id,priority,payload,digest,state,code,start,end,until=row
     if not isinstance(request_id,str) or not REQUEST_ID.fullmatch(request_id) or priority not in range(1,6):
         raise ValueError("Invalid job metadata")
     commands=parse_commands(payload)
-    if not isinstance(digest,str) or not digest.isascii() or not hmac.compare_digest(fingerprint(request_id,priority,commands),digest):
+    if bool(start)!=bool(end) or (start and (parse_due(start)!=start or parse_due(end)!=end or start>=end)):
+        raise ValueError("Invalid job window")
+    if until and parse_due(until)!=until:
+        raise ValueError("Invalid approval expiry")
+    if not isinstance(digest,str) or not digest.isascii() or not hmac.compare_digest(fingerprint(request_id,priority,commands,start,end),digest):
         raise ValueError("Changed job")
     return commands
 
@@ -73,19 +84,34 @@ class AutonomyCommands:
         if len(parts)!=3 or parts[0] not in {"1","2","3","4","5"} or not REQUEST_ID.fullmatch(parts[1]):
             return failure(usage)
         priority,request_id,raw=int(parts[0]),parts[1],parts[2]
+        return self._queue_insert(store,priority,request_id,raw)
+
+    def _queue_schedule(self,store,arg,usage):
+        parts=arg.split(maxsplit=4)
+        if len(parts)!=5 or parts[0] not in {"1","2","3","4","5"} or not REQUEST_ID.fullmatch(parts[1]):
+            return failure(usage)
+        try:
+            start,end=map(parse_due,parts[2:4])
+            if start>=end or end<=utc_stamp(self.clock()) or datetime.fromisoformat(end)-datetime.fromisoformat(start)>timedelta(days=30):
+                raise ValueError("Invalid window")
+        except (ValueError,OverflowError):
+            return failure("Use a future-ending UTC window of at most 30 days.")
+        return self._queue_insert(store,int(parts[0]),parts[1],parts[4],start,end)
+
+    def _queue_insert(self,store,priority,request_id,raw,start="",end=""):
         try:
             commands=parse_commands(raw)
         except (ValueError,RecursionError,TypeError):
             return failure("Invalid or unsupported queued plan.")
         if not permitted(self,commands):
             return failure("Queued action denied.","permission_denied")
-        digest=fingerprint(request_id,priority,commands)
+        digest=fingerprint(request_id,priority,commands,start,end)
         prior=store.db.execute("SELECT id,digest FROM agent_jobs WHERE request_id=?",(request_id,)).fetchone()
         if prior:
             return Result(True,f"Job #{prior[0]} already exists.","replayed") if prior[1]==digest else failure("Request ID already used.","conflict")
         if store.db.execute("SELECT count(*) FROM agent_jobs").fetchone()[0]>=MAX_JOBS:
             return failure("Queue capacity reached; no automatic eviction.","limit")
-        i=store.db.execute("INSERT INTO agent_jobs(request_id,priority,payload,digest) VALUES (?,?,?,?)",(request_id,priority,encode(commands),digest)).lastrowid
+        i=store.db.execute("INSERT INTO agent_jobs(request_id,priority,payload,digest,not_before,not_after) VALUES (?,?,?,?,?,?)",(request_id,priority,encode(commands),digest,start,end)).lastrowid
         return Result(True,f"Job #{i} pending approval. Risk: {risk(commands)}.")
 
     def _queue_list(self,store,arg,usage):
@@ -107,7 +133,7 @@ class AutonomyCommands:
         except (ValueError,RecursionError,TypeError):
             return failure("Invalid stored plan.","invalid_plan")
         # Queue review is a deliberate read permission over plaintext job data.
-        return Result(True,f"Job #{i} [{row[5]}] priority={row[2]} risk={risk(commands)}\nPlan: {encode(commands)}\nFingerprint: {row[4]}")
+        return Result(True,f"Job #{i} [{row[5]}] priority={row[2]} risk={risk(commands)}\nWindow: {row[7] or 'immediate'} to {row[8] or 'none'}\nApproval until: {row[9] or 'none'}\nPlan: {encode(commands)}\nFingerprint: {row[4]}")
 
     def _queue_approve(self,store,arg,usage):
         parts=arg.split()
@@ -125,8 +151,30 @@ class AutonomyCommands:
             return failure("Queued action denied.","permission_denied")
         if not hmac.compare_digest(parts[1],row[4]):
             return failure("Approval fingerprint mismatch.","approval_required")
-        store.db.execute("UPDATE agent_jobs SET state='approved',code='approved' WHERE id=?",(i,))
+        now=self.clock()
+        if row[8] and row[8]<=utc_stamp(now):
+            return failure("Job window expired; submit a new job.","expired")
+        # Scheduled approvals end at the reviewed window end. Immediate jobs expire in 24h.
+        try:
+            until=row[8] or utc_stamp(now+timedelta(hours=24))
+        except (ValueError,OverflowError):
+            return failure("Invalid approval time.")
+        store.db.execute("UPDATE agent_jobs SET state='approved',code='approved',approval_until=? WHERE id=?",(until,i))
         return Result(True,"Exact plan approved. Worker remains subject to stop and policy.")
+
+    def _queue_retry(self,store,arg,usage):
+        parts=arg.split()
+        if len(parts)!=2 or task_id(parts[0]) is None or not REQUEST_ID.fullmatch(parts[1]):
+            return failure(usage)
+        row=get_job(store,task_id(parts[0]))
+        if row is None or row[5]!="failed":
+            return failure("Only failed jobs can be copied for review.","not_found")
+        try:
+            commands=verify_job(row)
+        except (ValueError,RecursionError,TypeError):
+            return failure("Invalid stored plan.","invalid_plan")
+        # Never carry approval or expired scheduling forward.
+        return self._queue_insert(store,row[2],parts[1],encode(commands))
 
     def _queue_cancel(self,store,arg,usage):
         parts=arg.split()
@@ -162,7 +210,11 @@ class AutonomyCommands:
             return failure("Queue stopped.","stopped")
         if "workflow" in self.policy.denied:
             return failure("Workflow denied.","permission_denied")
-        row=store.db.execute("SELECT id,request_id,priority,payload,digest,state,code FROM agent_jobs WHERE state='approved' ORDER BY priority DESC,id LIMIT 1").fetchone()
+        now=utc_stamp(self.clock())
+        # Expired approvals never execute, even if a worker starts after downtime.
+        store.db.execute("UPDATE agent_jobs SET state='pending',code='approval_expired',approval_until='' WHERE state='approved' AND (approval_until='' OR approval_until<=?)",(now,))
+        store.db.execute("UPDATE agent_jobs SET state='failed',code='window_expired' WHERE state IN ('pending','approved') AND not_after<>'' AND not_after<=?",(now,))
+        row=store.db.execute("SELECT "+JOB_COLUMNS+" FROM agent_jobs WHERE state='approved' AND (not_before='' OR not_before<=?) ORDER BY priority DESC,id LIMIT 1",(now,)).fetchone()
         if row is None:
             return Result(True,"No approved jobs.","idle")
         i=row[0]

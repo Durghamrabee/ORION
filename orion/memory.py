@@ -198,6 +198,13 @@ class Memory:
                 db.execute("CREATE TABLE agent_control (id INTEGER PRIMARY KEY CHECK(id=1), stopped INTEGER NOT NULL CHECK(stopped IN (0,1)))")
                 db.execute("INSERT INTO agent_control VALUES (1,1)")
                 db.execute("PRAGMA user_version = 7")
+            if version < 8:
+                db.execute("ALTER TABLE agent_jobs ADD COLUMN not_before TEXT NOT NULL DEFAULT ''")
+                db.execute("ALTER TABLE agent_jobs ADD COLUMN not_after TEXT NOT NULL DEFAULT ''")
+                db.execute("ALTER TABLE agent_jobs ADD COLUMN approval_until TEXT NOT NULL DEFAULT ''")
+                db.execute("UPDATE agent_jobs SET state='pending',code='reapproval_required' WHERE state='approved'")
+                db.execute("UPDATE agent_control SET stopped=1")
+                db.execute("PRAGMA user_version = 8")
             validate_schema(db, SCHEMA_VERSION)
 
     def connect(self):

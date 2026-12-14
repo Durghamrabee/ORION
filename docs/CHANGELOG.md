@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9 — Timed execution and integration
+- Scheduled execution windows and expiring approvals; failed-job copy requires fresh approval.
+- Versioned local stdin JSON adapter with exact plan round-trip, no network listener.
+- Schema v8 migration stops queue and revokes previous approvals; recovery clears expiry.
+- Regression tests for timing, retry, migration and adapter policy.
+
 ## 0.1.8 — Bounded autonomous architecture and audit
 - Persistent approved job queue, local risk classification, priority/FIFO scheduling and transactional supervisor.
 - Default stop, explicit resume, cancellation, bounded foreground worker and recovery reapproval.

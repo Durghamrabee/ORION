@@ -30,6 +30,8 @@ def snapshot(source, destination, *, recovery=False):
                     with dst:
                         dst.execute("INSERT INTO agent_control VALUES (1,1) ON CONFLICT(id) DO UPDATE SET stopped=1")
                         dst.execute("UPDATE agent_jobs SET state='pending',code='reapproval_required' WHERE state='approved'")
+                        if dst.execute("PRAGMA user_version").fetchone()[0]>=8:
+                            dst.execute("UPDATE agent_jobs SET approval_until=''")
         except BaseException:
             destination.unlink(missing_ok=True)
             raise

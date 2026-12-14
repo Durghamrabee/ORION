@@ -1,4 +1,4 @@
-# ORION v0.1.8 — Engineering design
+# ORION v0.1.9 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -154,3 +154,6 @@ signals and rollback-only workflow rehearsal are integrated with existing policy
 See [autonomy](autonomy.md) for schema v7 and the explicit-approval,
 transactional local execution queue. See [engineering review](REVIEW_0.1.8.md).
 Stop is a software admission gate, not physical safety hardware.
+
+## Timed integration
+Schema v8 adds scheduled windows and approval expiry. See [expansion](expansion.md) for the bounded local JSON adapter and migration behavior.

@@ -54,3 +54,5 @@ older database can roll back prior execution history. Local operator must
 reconcile completed effects before approving restored jobs.
 
 Schema v7 migrates existing data transactionally. Back up before upgrading.
+
+Version 0.1.9 adds timed windows, expiry and explicit failed-job copy. See [expansion](expansion.md); migration revokes old approvals and stops the queue.

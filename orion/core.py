@@ -100,6 +100,8 @@ COMMANDS = MappingProxyType({
     "queue-stop": Command("write","queue-stop","_queue_stop"),
     "queue-resume": Command("write","queue-resume --confirm","_queue_resume"),
     "queue-run": Command("write","queue-run","_queue_run"),
+    "queue-schedule": Command("write","queue-schedule PRIORITY REQUEST_ID START END JSON_ARRAY","_queue_schedule"),
+    "queue-retry": Command("write","queue-retry FAILED_ID NEW_REQUEST_ID","_queue_retry"),
 })
 DEFAULT_PERMISSIONS = frozenset({"read", "write", "delete"})
 ALIASES = MappingProxyType({
@@ -125,6 +127,7 @@ ALIASES = MappingProxyType({
     "مسار": "graph-path", "رصد": "observe", "الحالات": "world", "احذف-رصد": "world-forget", "تنبيهات": "attention",
     "طابور": "queue-list", "حالة-الطابور": "queue-status", "اوقف-الطابور": "queue-stop",
     "شغل-الطابور": "queue-resume", "نفذ-الطابور": "queue-run",
+    "جدول-عملية": "queue-schedule", "اعد-عملية": "queue-retry",
 })
 
 

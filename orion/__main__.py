@@ -4,6 +4,8 @@ import getpass
 import warnings
 import json
 import secrets
+import sys
+from .adapter import dispatch, MAX_REQUEST
 import sqlite3
 import time
 import unicodedata
@@ -44,6 +46,7 @@ def main(argv=None):
     modes.add_argument("--ask", help="Plan a bilingual request; preview only unless --approve is supplied for writes")
     modes.add_argument("--workflow", type=Path, help="Execute a JSON array of commands atomically")
     modes.add_argument("--command", help="Execute one command and exit")
+    modes.add_argument("--rpc", action="store_true", help="Read one bounded JSON request from stdin; no network")
     modes.add_argument("--queue-worker", action="store_true", help="Drain at most 20 approved local jobs, then exit")
     modes.add_argument("--watch", action="store_true", help="Poll due reminders while foreground process runs")
     modes.add_argument("--backup", type=Path, metavar="NEW_FILE", help="Snapshot current database")
@@ -58,7 +61,7 @@ def main(argv=None):
         parser.error("--dry-run requires --ask or --workflow without approval/request ID")
     if args.approve is not None and args.ask is None:
         parser.error("--approve requires --ask")
-    if args.provider != "rules" and (not args.model or any((args.command is not None,args.workflow is not None,args.watch,args.queue_worker,args.backup,args.recover_from))):
+    if args.provider != "rules" and (not args.model or any((args.command is not None,args.workflow is not None,args.watch,args.queue_worker,args.rpc,args.backup,args.recover_from))):
         parser.error("Model provider requires --model and --ask or interactive mode")
     if args.provider == "rules" and args.model is not None:
         parser.error("--model requires a model provider")
@@ -81,6 +84,10 @@ def main(argv=None):
         planner = Orchestrator(ModelPlanner(args.provider,args.model,CognitiveEngine(core).available_tools())) if args.provider!="rules" else Orchestrator()
     except ValueError:
         parser.exit(1,"Invalid model configuration or missing API key.\n")
+    if args.rpc:
+        result=dispatch(core,sys.stdin.buffer.read(MAX_REQUEST+1))
+        print(json.dumps(result,ensure_ascii=True))
+        return 0 if result["ok"] else 1
     if args.ask is not None:
         engine = CognitiveEngine(core,planner)
         outcome = engine.prepare(args.ask)

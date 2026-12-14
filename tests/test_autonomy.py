@@ -180,7 +180,7 @@ class AutonomyTests(unittest.TestCase):
         self.assertIn("No approved jobs",result.stdout)
 
     def test_registry_handler_integrity(self):
-        self.assertEqual(len(COMMANDS),70)
+        self.assertEqual(len(COMMANDS),72)
         for command in COMMANDS.values():
             self.assertTrue(callable(getattr(self.core,command.handler,None)))
 
@@ -195,7 +195,7 @@ class AutonomyTests(unittest.TestCase):
         core=Core(Memory(path))
         self.assertIn("Preserved",core.execute("tasks").text)
         self.assertIn("stopped=1",core.execute("queue-status").text)
-        self.assertIn("schema=7",core.execute("health").text)
+        self.assertIn("schema=8",core.execute("health").text)
 
     def test_unrelated_database_refused(self):
         path=self.root/"other.sqlite3"
