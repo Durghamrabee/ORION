@@ -1,4 +1,4 @@
-# ORION v0.1.2 — Engineering design
+# ORION v0.1.3 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -43,12 +43,11 @@ Never accept caller-supplied privileges.
 
 ## Persistence
 
-Schema v1 adds tasks; schema v2 adds reminders and uses PRAGMA user_version. Existing v0.1.0 notes and audit entries are retained.
+Schema v1 adds tasks; v2 adds reminders; v3 adds repeat_seconds. Migrations use PRAGMA user_version. Existing v0.1.0 notes and audit entries are retained.
 Schema versions greater than supported are refused. Back up before upgrading.
 Commands use BEGIN IMMEDIATE and a 5-second SQLite lock timeout.
 Note searches are literal Unicode-casefold matches, returning at most 50 keys plus a truncation marker.
-Tasks have monotonic numeric IDs, open/done status and confirmed deletion. Listings are capped at 50;
-there is no pagination or automatic task execution. Separate reminders can be polled.
+Tasks have monotonic numeric IDs, open/done status and confirmed deletion. Listings use 50-item pages; offset pagination may shift under concurrent writes. There is no automatic task execution. Separate reminders can be polled.
 
 ## Acceptance criteria
 - Local startup without API keys.
@@ -77,9 +76,9 @@ Phone execution requires a Python environment. Android background execution is n
   plugins, no dynamic imports or arbitrary third-party code. Capability checks still apply.
 - Configuration: strict JSON, 16 KiB maximum, no duplicate/unknown keys, validated
   capability/plugin sets and 1–3600 second interval. CLI read-only intersects capabilities.
-- Scheduler: UTC, persisted one-shot reminders, explicit acknowledgement after due time.
+- Scheduler: UTC, persisted one-shot and fixed-interval reminders, explicit acknowledgement after due time.
   Foreground polling provides at-least-once visibility across restarts, not guaranteed
-  notification delivery. Internal watcher polls use a query-only connection, without audit or event churn; explicit due commands are still audited. No execution of user-supplied commands, recurrence or OS service.
+  notification delivery. Internal watcher polls use a query-only connection, without audit or event churn; explicit due commands are still audited. No execution of user-supplied commands or OS service. Fixed interval acknowledgment coalesces missed occurrences and advances atomically.
 - Backup/recovery: SQLite backup API with schema/version, required columns and quick integrity checks.
   Exclusive destination creation; never overwrites existing files. Only trusted local
   database files; not encrypted. Recovery to separate database, then operator verifies.
@@ -91,3 +90,12 @@ Phone execution requires a Python environment. Android background execution is n
 Regression tests cover v1 migration, event ordering and rollback, disabled plugin access,
 strict configuration, UTC boundary conditions, due acknowledgement, backup/restore and
 CLI integration. Android/Termux requires separate on-device acceptance.
+
+## Reliability extension
+
+Startup validates existing versioned table shapes and the final migrated schema.
+Backup and health share the schema validator; quick_check is an integrity check,
+not proof of semantic correctness or authenticity. v3 upgrades transactionally.
+Recurring acknowledgment is serialized with audit via BEGIN IMMEDIATE.
+A fixed interval is elapsed UTC seconds, not calendar recurrence or DST adjustment.
+Page offsets are bounded; audit queries and aggregate counts do not expose note values.

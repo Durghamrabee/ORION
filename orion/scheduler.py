@@ -1,5 +1,5 @@
 """Durable one-shot reminders, UTC storage and explicit acknowledgment."""
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 
 
 def utc_stamp(value):
@@ -18,5 +18,18 @@ def now_utc():
 
 
 def reminder_line(row):
-    i, due, title, ack = row
-    return f"#{i} [{'ack' if ack else 'pending'}] {due} {title}"
+    i, due, title, ack, repeat = row
+    suffix = f" [every {repeat}s]" if repeat else ""
+    return f"#{i} [{'ack' if ack else 'pending'}] {due} {title}{suffix}"
+
+
+def next_due(due, now, interval):
+    """Advance to first scheduled occurrence strictly after now; coalesce missed repeats."""
+    if type(interval) is not int or not 60 <= interval <= 31536000:
+        raise ValueError("Invalid interval")
+    start = datetime.fromisoformat(due)
+    current = datetime.fromisoformat(now)
+    if current < start:
+        raise ValueError("Reminder is not due")
+    periods = (current - start) // timedelta(seconds=interval) + 1
+    return utc_stamp(start + timedelta(seconds=periods * interval))

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.3 — Reliability and data management
+- Fixed-interval recurring reminders, missed-occurrence coalescing and atomic acknowledgment.
+- Page navigation for notes, search, tasks and reminders.
+- Task edit/reopen, metadata-only audit inspection and aggregate stats.
+- Shared schema validation for migration, health and backup; v3 preserves v2 reminders.
+- Regression tests for recurrence, pagination, rollback and malformed schemas.
+
 ## 0.1.2 — Core platform
 - Post-commit metadata event bus with isolated subscriber failures.
 - Built-in plugin registry and strict local configuration.

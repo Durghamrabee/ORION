@@ -33,20 +33,26 @@ COMMANDS = MappingProxyType({
     "time": Command("read", "time", "_time"),
     "remember": Command("write", "remember KEY VALUE", "_remember"),
     "recall": Command("read", "recall KEY", "_recall"),
-    "list": Command("read", "list", "_list"),
+    "list": Command("read", "list [PAGE]", "_list"),
     "search": Command("read", "search QUERY", "_search"),
     "forget": Command("delete", "forget KEY --confirm", "_forget"),
     "task-add": Command("write", "task-add TITLE", "_task_add"),
-    "tasks": Command("read", "tasks [open|done|all]", "_tasks"),
+    "tasks": Command("read", "tasks [open|done|all] [PAGE]", "_tasks"),
     "task-done": Command("write", "task-done ID", "_task_done"),
     "task-delete": Command("delete", "task-delete ID --confirm", "_task_delete"),
     "plugins": Command("read", "plugins", "_plugins"),
     "health": Command("read", "health", "_health"),
     "remind": Command("write", "remind ISO8601 TITLE", "_remind"),
-    "reminders": Command("read", "reminders", "_reminders"),
-    "due": Command("read", "due", "_due"),
+    "reminders": Command("read", "reminders [PAGE]", "_reminders"),
+    "due": Command("read", "due [PAGE]", "_due"),
     "reminder-ack": Command("write", "reminder-ack ID", "_reminder_ack"),
     "reminder-delete": Command("delete", "reminder-delete ID --confirm", "_reminder_delete"),
+    "remind-every": Command("write", "remind-every ISO8601 SECONDS TITLE", "_remind_every"),
+    "search-page": Command("read", "search-page PAGE QUERY", "_search_page"),
+    "task-edit": Command("write", "task-edit ID TITLE", "_task_edit"),
+    "task-reopen": Command("write", "task-reopen ID", "_task_reopen"),
+    "audit": Command("read", "audit [COUNT]", "_audit"),
+    "stats": Command("read", "stats", "_stats"),
 })
 DEFAULT_PERMISSIONS = frozenset({"read", "write", "delete"})
 ALIASES = MappingProxyType({
@@ -56,7 +62,9 @@ ALIASES = MappingProxyType({
     "المهام": "tasks", "انجز": "task-done", "احذف-مهمة": "task-delete",
     "صحة": "health", "الاضافات": "plugins", "ذكرني": "remind",
     "التذكيرات": "reminders", "مستحق": "due", "تم-التذكير": "reminder-ack",
-    "احذف-تذكير": "reminder-delete",
+    "احذف-تذكير": "reminder-delete", "كرر-تذكير": "remind-every",
+    "صفحة-بحث": "search-page", "عدل-مهمة": "task-edit", "افتح-مهمة": "task-reopen",
+    "السجل": "audit", "احصاء": "stats",
 })
 
 
@@ -73,6 +81,13 @@ def task_id(value):
         return None
     number = int(value)
     return number if 0 < number <= 2**63 - 1 else None
+
+
+def offset_for(raw):
+    if not raw:
+        return 0
+    number = task_id(raw)
+    return (number - 1) * PAGE_LIMIT if number is not None and number <= 100000 else None
 
 
 def page(items):
@@ -141,7 +156,8 @@ class Core:
         return failure(usage) if arg else Result(True, datetime.now().astimezone().isoformat(timespec="seconds"))
 
     def _list(self, store, arg, usage):
-        return failure(usage) if arg else Result(True, page(store.keys()))
+        offset = offset_for(arg)
+        return failure(usage) if offset is None else Result(True, page(store.keys(offset=offset)))
 
     def _search(self, store, arg, usage):
         return Result(True, page(store.search(arg))) if 0 < len(arg) <= 256 else failure(usage)
@@ -169,10 +185,12 @@ class Core:
         return Result(True, f"Task #{store.task_add(arg)} created.") if 0 < len(arg) <= 512 else failure(usage)
 
     def _tasks(self, store, arg, usage):
-        state = arg.casefold() or "open"
-        if state not in {"open", "done", "all"}:
+        parts = arg.casefold().split()
+        state = parts[0] if parts else "open"
+        offset = offset_for(parts[1] if len(parts) == 2 else "")
+        if len(parts) > 2 or state not in {"open", "done", "all"} or offset is None:
             return failure(usage)
-        return Result(True, page(f"#{i} [{'done' if done else 'open'}] {title}" for i, title, done in store.tasks(state)))
+        return Result(True, page(f"#{i} [{'done' if done else 'open'}] {title}" for i, title, done in store.tasks(state, offset)))
 
     def _task_done(self, store, arg, usage):
         i = task_id(arg)
@@ -207,10 +225,12 @@ class Core:
         return Result(True, f"Reminder #{store.reminder_add(due, pair[1])} created.")
 
     def _reminders(self, store, arg, usage):
-        return failure(usage) if arg else Result(True, page(reminder_line(r) for r in store.reminders()))
+        offset = offset_for(arg)
+        return failure(usage) if offset is None else Result(True, page(reminder_line(r) for r in store.reminders(offset=offset)))
 
     def _due(self, store, arg, usage):
-        return failure(usage) if arg else Result(True, page(reminder_line(r) for r in store.reminders(utc_stamp(self.clock()))))
+        offset = offset_for(arg)
+        return failure(usage) if offset is None else Result(True, page(reminder_line(r) for r in store.reminders(utc_stamp(self.clock()), offset)))
 
     def _reminder_ack(self, store, arg, usage):
         i = task_id(arg)
@@ -223,3 +243,49 @@ class Core:
         if len(pair) != 2 or pair[1] != "--confirm" or task_id(pair[0]) is None:
             return failure(usage)
         return Result(True, "Reminder deleted.") if store.reminder_delete(task_id(pair[0])) else failure("Not found.", "not_found")
+
+    def _remind_every(self, store, arg, usage):
+        parts = arg.split(maxsplit=2)
+        if len(parts) != 3 or len(parts[2]) > 512:
+            return failure(usage)
+        interval = task_id(parts[1])
+        if interval is None or not 60 <= interval <= 31536000:
+            return failure("Interval must be 60–31536000 seconds.")
+        try:
+            due = parse_due(parts[0])
+        except (ValueError, OverflowError):
+            return failure("Use ISO8601 with timezone offset.")
+        return Result(True, f"Reminder #{store.reminder_add(due, parts[2], interval)} created.")
+
+    def _search_page(self, store, arg, usage):
+        parts = arg.split(maxsplit=1)
+        if len(parts) != 2 or len(parts[1]) > 256:
+            return failure(usage)
+        offset = offset_for(parts[0])
+        return failure(usage) if offset is None else Result(True, page(store.search(parts[1], offset=offset)))
+
+    def _task_edit(self, store, arg, usage):
+        parts = arg.split(maxsplit=1)
+        if len(parts) != 2 or task_id(parts[0]) is None or len(parts[1]) > 512:
+            return failure(usage)
+        return Result(True, "Task updated.") if store.task_edit(task_id(parts[0]), parts[1]) else failure("Not found.", "not_found")
+
+    def _task_reopen(self, store, arg, usage):
+        i = task_id(arg)
+        if i is None:
+            return failure(usage)
+        return Result(True, "Task reopened.") if store.task_reopen(i) else failure("Completed task not found.", "not_found")
+
+    def _audit(self, store, arg, usage):
+        count = task_id(arg) if arg else 20
+        if count is None or not 1 <= count <= 100:
+            return failure(usage)
+        return Result(True, "\n".join(f"#{i} {at} UTC {action} {outcome}" for i,at,action,outcome in store.audit_entries(count)) or "(empty)")
+
+    def _stats(self, store, arg, usage):
+        if arg:
+            return failure(usage)
+        values = store.stats()
+        if not self.plugins.allows("reminders"):
+            values.pop("pending_reminders")
+        return Result(True, "\n".join(f"{key}={value}" for key,value in values.items()))

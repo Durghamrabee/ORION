@@ -2,7 +2,7 @@
 from types import MappingProxyType
 
 PLUGINS = MappingProxyType({
-    "reminders": ("remind", "reminders", "due", "reminder-ack", "reminder-delete"),
+    "reminders": ("remind", "remind-every", "reminders", "due", "reminder-ack", "reminder-delete"),
     "health": ("health",),
 })
 

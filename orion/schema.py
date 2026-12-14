@@ -1,0 +1,31 @@
+"""Shared schema checks for startup, diagnostics and recovery."""
+import sqlite3
+
+SCHEMA_VERSION = 3
+
+
+def validate_schema(db, version):
+    if not 0 <= version <= SCHEMA_VERSION:
+        raise sqlite3.DatabaseError("Unsupported schema")
+    required = {"notes": {"key", "value"}, "audit": {"id", "at", "action", "outcome"}}
+    if version >= 1:
+        required["tasks"] = {"id", "title", "done"}
+    if version >= 2:
+        required["reminders"] = {"id", "due", "title", "ack"}
+    if version >= 3:
+        required["reminders"].add("repeat_seconds")
+    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    if not required.keys() <= tables:
+        raise sqlite3.DatabaseError("Missing ORION tables")
+    for table, columns in required.items():
+        actual = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
+        if not columns <= actual:
+            raise sqlite3.DatabaseError("Invalid ORION table")
+
+
+def validate_database(db):
+    version = db.execute("PRAGMA user_version").fetchone()[0]
+    validate_schema(db, version)
+    if db.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
+        raise sqlite3.DatabaseError("Invalid ORION database")
+    return version

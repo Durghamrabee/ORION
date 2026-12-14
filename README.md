@@ -1,6 +1,6 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.1.2 | Local-first | Private project
+Version 0.1.3 | Local-first | Private project
 
 ORION Core is the first engineering milestone toward a personal assistant.
 This release is a deterministic command-line assistant, not a conversational AI yet.
@@ -92,11 +92,10 @@ python -m orion --command "reminder-delete 1 --confirm"
 python -m orion --watch
 ```
 
-Reminders are one-shot, stored in UTC, and shown until explicitly acknowledged.
+Reminders may be one-shot or fixed-interval, stored in UTC, and shown until explicitly acknowledged.
 Watch mode polls in the foreground only; stop it with Ctrl+C. Internal polling is query-only and does not fill the audit log. It does not send push
 notifications or run arbitrary commands. Overdue reminders survive shutdown.
-A second CLI session can acknowledge reminders. Lists show at most 50 items;
-acknowledge or delete earlier reminders to reveal additional ones.
+A second CLI session can acknowledge reminders. Lists show 50 items per page.
 
 Optional configuration: copy config.example.json to config.local.json, then
 `python -m orion --config config.local.json`. This file is trusted local operator
@@ -114,4 +113,27 @@ Use existing source files and new destination filenames in existing directories.
 The SQLite backup API makes consistent snapshots; existing destinations are never
 overwritten. Recovery is into a separate file; verify it before switching.
 Snapshots contain personal data in plaintext, so keep them private and out of Git.
-Schema v2 is migrated automatically on opening, so back up before upgrading.
+Schema v3 is migrated automatically on opening, so back up before upgrading.
+
+## Reliability and management (0.1.3)
+
+```sh
+python -m orion --command "remind-every 2027-01-01T09:00:00+03:00 86400 Daily review"
+python -m orion --command "reminder-ack 1"
+python -m orion --command "list 2"
+python -m orion --command "search-page 2 project"
+python -m orion --command "tasks all 2"
+python -m orion --command "reminders 2"
+python -m orion --command "due 2"
+python -m orion --command "task-edit 1 Updated title"
+python -m orion --command "task-reopen 1"
+python -m orion --command "audit 20"
+python -m orion --command "stats"
+```
+
+Intervals are fixed elapsed seconds (60 to 31536000), not calendar recurrence.
+Acknowledgment advances to the first scheduled occurrence strictly after now,
+coalescing missed occurrences. Until acknowledgment, the reminder remains due.
+Pages are 1-based; concurrent changes may shift pages.
+Audit output shows metadata only, newest first, up to 100 rows; the read itself is audited.
+Stats reflect state before the command's own audit entry. Back up before schema upgrade.

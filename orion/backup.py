@@ -4,28 +4,11 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from .memory import SCHEMA_VERSION
+from .schema import validate_database
 
 
 def _validate(db):
-    version = db.execute("PRAGMA user_version").fetchone()[0]
-    if not 0 <= version <= SCHEMA_VERSION:
-        raise sqlite3.DatabaseError("Unsupported schema")
-    required = {"notes": {"key", "value"}, "audit": {"id", "at", "action", "outcome"}}
-    if version >= 1:
-        required["tasks"] = {"id", "title", "done"}
-    if version >= 2:
-        required["reminders"] = {"id", "due", "title", "ack"}
-    tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    if not required.keys() <= tables:
-        raise sqlite3.DatabaseError("Invalid ORION database")
-    for table, columns in required.items():
-        # Identifiers are hardcoded above, never derived from database or user input.
-        actual = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
-        if not columns <= actual:
-            raise sqlite3.DatabaseError("Invalid ORION table")
-    if db.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
-        raise sqlite3.DatabaseError("Invalid ORION database")
+    validate_database(db)
 
 
 def snapshot(source, destination):
