@@ -1,4 +1,4 @@
-# ORION v0.1.5 — Engineering design
+# ORION v0.1.6 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -137,3 +137,10 @@ typed proposal contract, bounded tool selection, explicit plan approval,
 atomic write execution and result evaluation. No model provider, external
 tools or general autonomous reasoning is implemented. Existing schema v4
 and direct command interfaces remain compatible.
+
+## Strategic cognition
+
+See [strategy](strategy.md). Goal hierarchy, knowledge graph and explicit preferences
+are persisted in schema v5. An orchestrator combines specialized rule planners
+and optional proposal-only model fallback. Reflection is based on actual outcomes.
+No autonomous execution or implicit training; no model receives stored data by default.

@@ -1,6 +1,6 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.1.5 | Local-first | Private project
+Version 0.1.6 | Local-first | Private project
 
 ORION Core is the first engineering milestone toward a personal assistant.
 This release is a deterministic command-line assistant, not a conversational AI yet.
@@ -203,3 +203,17 @@ when retrying the same request. In the interactive CLI, enter
 `ask add task Review` or `اسأل اضف مهمة Review`, review the plan and type YES.
 Reads execute immediately; unknown requests ask for clarification.
 See [Cognitive architecture](docs/cognition.md) for supported templates and limits.
+
+## Strategic cognition (0.1.6)
+
+Interactive examples:
+
+    ask plan goal orion = Build ORION; Design; Test
+    ask show goals
+    ask show goal orion
+    ask set preference language = Arabic
+    link-add note_a depends note_b
+    reason note_a note_b
+
+See [strategic architecture and optional model providers](docs/strategy.md).
+Rule-based operation remains free and offline. Model usage is explicitly enabled.

@@ -61,3 +61,5 @@ Do not place secrets in requests, fingerprints or command histories.
 No new database schema or migration is required for v0.1.5.
 
 Interactive cognition uses SessionManager for both preview and execution; expired or closed sessions cannot execute a pending plan. Tool discovery respects cognitive and workflow denials.
+
+Version 0.1.6 extends this layer with strategic planners and optional model fallback; see [strategy](strategy.md). The default remains offline.

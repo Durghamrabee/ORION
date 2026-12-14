@@ -4,7 +4,7 @@ import json
 import re
 
 WORKFLOW_ACTIONS = frozenset({"remember", "task-add", "task-edit", "task-done",
-                              "task-reopen", "remind", "remind-every", "tag-add"})
+                              "task-reopen", "remind", "remind-every", "tag-add", "goal-add", "goal-done", "goal-reopen", "pref-set", "link-add"})
 REQUEST_ID = re.compile(r"[A-Za-z0-9_-]{16,128}\Z")
 
 

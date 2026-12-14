@@ -75,6 +75,9 @@ class Store:
             self.db.execute("UPDATE reminders SET ack=1 WHERE id=?", (i,))
         return True
 
+    def goal(self, key):
+        return self.db.execute("SELECT key,parent,title,done FROM goals WHERE key=?",(key,)).fetchone()
+
     def tag_add(self, key, tag):
         if self.get(key) is None:
             return False
@@ -160,6 +163,14 @@ class Memory:
                 db.execute("CREATE TABLE workflow_receipts (request_id TEXT PRIMARY KEY, digest TEXT NOT NULL, step_count INTEGER NOT NULL)")
                 db.execute("CREATE TABLE vault_notes (name TEXT PRIMARY KEY, ciphertext BLOB NOT NULL)")
                 db.execute("PRAGMA user_version = 4")
+            if version < 5:
+                db.execute("CREATE TABLE goals (key TEXT PRIMARY KEY, parent TEXT REFERENCES goals(key) ON DELETE RESTRICT, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1)), CHECK(parent IS NULL OR parent<>key))")
+                db.execute("CREATE INDEX goals_parent ON goals(parent,done)")
+                db.execute("CREATE TABLE preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+                db.execute("CREATE TABLE knowledge_edges (source TEXT NOT NULL REFERENCES notes(key) ON DELETE CASCADE, relation TEXT NOT NULL, target TEXT NOT NULL REFERENCES notes(key) ON DELETE CASCADE, PRIMARY KEY(source,relation,target), CHECK(source<>target))")
+                db.execute("CREATE INDEX knowledge_target ON knowledge_edges(target,source)")
+                db.execute("CREATE INDEX knowledge_path ON knowledge_edges(source,target)")
+                db.execute("PRAGMA user_version = 5")
             validate_schema(db, SCHEMA_VERSION)
 
     def connect(self):

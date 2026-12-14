@@ -15,14 +15,9 @@ from .policy import Policy
 from .workflow import WORKFLOW_ACTIONS, AbortWorkflow, validate as validate_workflow
 from .diagnostics import resources
 from .vault import VaultError
+from .contracts import Result, failure, task_id, valid_key, page, offset_for
+from .strategy import StrategyCommands
 from .scheduler import now_utc, parse_due, utc_stamp, reminder_line
-
-
-@dataclass(frozen=True)
-class Result:
-    ok: bool
-    text: str
-    code: str = "ok"
 
 
 @dataclass(frozen=True)
@@ -66,6 +61,19 @@ COMMANDS = MappingProxyType({
     "vault-put": Command("write", "vault-put NAME VALUE", "_vault_put"),
     "vault-get": Command("read", "vault-get NAME", "_vault_get"),
     "vault-delete": Command("delete", "vault-delete NAME --confirm", "_vault_delete"),
+    "goal-add": Command("write", "goal-add KEY PARENT_OR_- TITLE", "_goal_add"),
+    "goals": Command("read", "goals [PAGE]", "_goals"),
+    "goal-show": Command("read", "goal-show KEY", "_goal_show"),
+    "goal-done": Command("write", "goal-done KEY", "_goal_done"),
+    "goal-reopen": Command("write", "goal-reopen KEY", "_goal_reopen"),
+    "pref-set": Command("write", "pref-set KEY VALUE", "_pref_set"),
+    "pref-get": Command("read", "pref-get KEY", "_pref_get"),
+    "prefs": Command("read", "prefs [PAGE]", "_prefs"),
+    "pref-delete": Command("delete", "pref-delete KEY --confirm", "_pref_delete"),
+    "link-add": Command("write", "link-add SOURCE RELATION TARGET", "_link_add"),
+    "link-remove": Command("delete", "link-remove SOURCE RELATION TARGET --confirm", "_link_remove"),
+    "links": Command("read", "links KEY [PAGE]", "_links"),
+    "reason": Command("read", "reason SOURCE TARGET", "_reason"),
 })
 DEFAULT_PERMISSIONS = frozenset({"read", "write", "delete"})
 ALIASES = MappingProxyType({
@@ -81,37 +89,16 @@ ALIASES = MappingProxyType({
     "احذف-وسم": "tag-remove", "بحث-وسم": "tag-find",
     "الموارد": "resources", "تشخيص": "diagnose",
     "خزن-مشفر": "vault-put", "استرجع-مشفر": "vault-get", "احذف-مشفر": "vault-delete",
+    "هدف": "goal-add", "الاهداف": "goals", "عرض-هدف": "goal-show",
+    "انجز-هدف": "goal-done", "افتح-هدف": "goal-reopen",
+    "تفضيل": "pref-set", "عرض-تفضيل": "pref-get", "التفضيلات": "prefs", "احذف-تفضيل": "pref-delete",
+    "اربط": "link-add", "احذف-رابط": "link-remove", "العلاقات": "links", "استدل": "reason",
 })
 
 
-def failure(text, code="invalid"):
-    return Result(False, text, code)
 
 
-def valid_key(key):
-    return bool(key) and len(key) <= 128 and not any(c.isspace() for c in key)
-
-
-def task_id(value):
-    if not value.isascii() or not value.isdecimal() or len(value) > 19:
-        return None
-    number = int(value)
-    return number if 0 < number <= 2**63 - 1 else None
-
-
-def offset_for(raw):
-    if not raw:
-        return 0
-    number = task_id(raw)
-    return (number - 1) * PAGE_LIMIT if number is not None and number <= 100000 else None
-
-
-def page(items):
-    lines = list(items)
-    return "\n".join(lines[:PAGE_LIMIT] + (["(more results; refine search)"] if len(lines) > PAGE_LIMIT else [])) or "(empty)"
-
-
-class Core:
+class Core(StrategyCommands):
     def __init__(self, memory, permissions: FrozenSet[str] = DEFAULT_PERMISSIONS, *, plugins=None, events=None, clock=now_utc, denied=(), vault=None):
         self.memory = memory
         self.plugins = PluginManager(plugins)

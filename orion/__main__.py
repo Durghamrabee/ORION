@@ -18,6 +18,9 @@ from .backup import snapshot
 from .vault import Vault
 from .sessions import SessionManager
 from .cognition import CognitiveEngine, describe
+from .planning import Orchestrator
+from .gateway import ModelPlanner
+from .reflection import reflect
 
 
 def printable(text):
@@ -34,6 +37,8 @@ def main(argv=None):
     parser.add_argument("--vault-key-file", type=Path, help="Optional local encryption key file")
     parser.add_argument("--request-id", help="Idempotency key for --workflow or approved --ask")
     parser.add_argument("--approve", help="Exact plan fingerprint for --ask")
+    parser.add_argument("--provider",choices=("rules","ollama","openai"),default="rules",help="Opt-in model fallback; OpenAI sends unmatched requests to cloud")
+    parser.add_argument("--model",help="Explicit model name for selected provider")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--ask", help="Plan a bilingual request; preview only unless --approve is supplied for writes")
     modes.add_argument("--workflow", type=Path, help="Execute a JSON array of commands atomically")
@@ -49,6 +54,10 @@ def main(argv=None):
         parser.error("--request-id requires --workflow or --ask")
     if args.approve is not None and args.ask is None:
         parser.error("--approve requires --ask")
+    if args.provider != "rules" and (not args.model or any((args.command is not None,args.workflow is not None,args.watch,args.backup,args.recover_from))):
+        parser.error("Model provider requires --model and --ask or interactive mode")
+    if args.provider == "rules" and args.model is not None:
+        parser.error("--model requires a model provider")
     try:
         settings = Settings.load(args.config)
         permissions = settings.permissions & {"read"} if args.read_only else settings.permissions
@@ -64,8 +73,12 @@ def main(argv=None):
         core = Core(memory, permissions, plugins=settings.plugins, denied=settings.denied, vault=vault)
     except (OSError, sqlite3.Error, ValueError):
         parser.exit(1, "Cannot initialize or copy local database/config. Check paths, permissions and schema.\n")
+    try:
+        planner = Orchestrator(ModelPlanner(args.provider,args.model,CognitiveEngine(core).available_tools())) if args.provider!="rules" else Orchestrator()
+    except ValueError:
+        parser.exit(1,"Invalid model configuration or missing API key.\\n")
     if args.ask is not None:
-        engine = CognitiveEngine(core)
+        engine = CognitiveEngine(core,planner)
         outcome = engine.prepare(args.ask)
         if outcome.ok:
             if outcome.plan.requires_approval and args.approve is None and args.request_id is None:
@@ -73,7 +86,7 @@ def main(argv=None):
             else:
                 outcome = engine.execute(outcome.plan, approval=args.approve, request_id=args.request_id)
         if args.json:
-            print(json.dumps(asdict(outcome), ensure_ascii=True))
+            print(json.dumps({**asdict(outcome),"review":asdict(reflect(outcome))}, ensure_ascii=True))
         else:
             print(printable(outcome.text))
             if outcome.code == "planned":
@@ -136,7 +149,7 @@ def main(argv=None):
                 if len(request) != 2:
                     print("ask REQUEST")
                     continue
-                outcome = sessions.prepare_request(sid, request[1])
+                outcome = sessions.prepare_request(sid, request[1],planner)
                 if outcome.ok:
                     plan = outcome.plan
                     if plan.requires_approval:

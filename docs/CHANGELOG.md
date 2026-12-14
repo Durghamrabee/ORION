@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.6 — Strategic cognition
+- Persistent goals and milestone decomposition, explicit preferences, directed knowledge graph and bounded evidence path reasoning.
+- Specialized planner orchestration and post-execution reflection.
+- Opt-in Ollama/OpenAI proposal gateway, strict parsing, existing approval and policy enforcement.
+- Schema v5, regression tests and mocked provider tests.
+
 ## 0.1.5 — Cognitive architecture
 - Conservative bilingual intent parsing and multi-step project/briefing plans.
 - Typed planner protocol, tool validation, policy and plugin checks.

@@ -141,7 +141,7 @@ class PlatformTests(unittest.TestCase):
         self.assertIn("Old reminder", Core(self.memory).execute("due").text)
 
     def test_health(self):
-        self.assertIn("database=ok schema=4", self.core.execute("health").text)
+        self.assertIn("database=ok schema=5", self.core.execute("health").text)
 
     def test_v1_migration(self):
         path = self.root / "legacy.sqlite3"

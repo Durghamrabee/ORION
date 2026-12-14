@@ -15,12 +15,13 @@ from typing import Protocol
 from .core import COMMANDS, Result, failure, task_id, valid_key
 from .scheduler import parse_due
 from .workflow import REQUEST_ID, WORKFLOW_ACTIONS
+from .strategy import parts_valid
 
 # Only these tools are available to cognition; direct CLI commands remain separate.
 READ_TOOLS = frozenset({"status", "time", "tasks", "recall", "search", "due", "reminders",
-                        "health", "stats", "resources", "tag-find"})
+                        "health", "stats", "resources", "tag-find", "goals", "goal-show", "pref-get", "prefs", "links", "reason"})
 WRITE_TOOLS = frozenset({"remember", "task-add", "task-done", "task-edit", "task-reopen",
-                         "remind", "remind-every", "tag-add"})
+                         "remind", "remind-every", "tag-add", "goal-add", "goal-done", "goal-reopen", "pref-set", "link-add"})
 MAX_INPUT = 2048
 MAX_STEPS = 8
 
@@ -121,7 +122,19 @@ def validate_step(step):
     tool, a = step.tool, step.args
     if tool not in READ_TOOLS | WRITE_TOOLS or not all(clean(x) for x in a):
         raise ValueError("Unsupported tool or arguments")
-    if tool in {"status", "time", "tasks", "due", "reminders", "health", "stats", "resources"}:
+    if tool in {"goals","prefs"}:
+        valid = len(a)==0
+    elif tool in {"goal-show","goal-done","goal-reopen","pref-get","links"}:
+        valid = len(a)==1 and parts_valid(a)
+    elif tool == "goal-add":
+        valid = len(a)==3 and parts_valid(a[:1]) and (a[1]=="-" or parts_valid(a[1:2])) and len(a[2])<=512
+    elif tool == "pref-set":
+        valid = len(a)==2 and parts_valid(a[:1]) and len(a[1])<=512
+    elif tool == "link-add":
+        valid = len(a)==3 and parts_valid(a) and a[0]!=a[2]
+    elif tool == "reason":
+        valid = len(a)==2 and parts_valid(a) and a[0]!=a[1]
+    elif tool in {"status", "time", "tasks", "due", "reminders", "health", "stats", "resources"}:
         valid = len(a) == 0
     elif tool in {"recall", "tag-find"}:
         valid = len(a) == 1 and valid_key(a[0])
@@ -163,7 +176,10 @@ def digest_plan(intent, steps):
 class CognitiveEngine:
     def __init__(self, core, planner=None):
         self.core = core
-        self.planner = planner if planner is not None else RulePlanner()
+        if planner is None:
+            from .planning import Orchestrator
+            planner = Orchestrator()
+        self.planner = planner
 
     def available_tools(self):
         if "cognitive" in self.core.policy.denied:
