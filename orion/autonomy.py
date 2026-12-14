@@ -30,8 +30,8 @@ def parse_commands(raw):
     return tuple(commands)
 
 
-def encode(commands):
-    return json.dumps(commands,ensure_ascii=True,separators=(",",":"))
+def encode(commands, *, ensure_ascii=True):
+    return json.dumps(commands,ensure_ascii=ensure_ascii,separators=(",",":"))
 
 
 def fingerprint(request_id,priority,commands,start="",end=""):
@@ -54,6 +54,15 @@ JOB_COLUMNS="id,request_id,priority,payload,digest,state,code,not_before,not_aft
 
 def get_job(store,i):
     return store.db.execute("SELECT "+JOB_COLUMNS+" FROM agent_jobs WHERE id=?",(i,)).fetchone()
+
+
+def prior_job(store,request_id,digest):
+    row=store.db.execute("SELECT id,digest FROM agent_jobs WHERE request_id=?",(request_id,)).fetchone()
+    if row is None:
+        return None
+    if row[1]!=digest:
+        return failure("Request ID already used.","conflict")
+    return Result(True,f"Job #{row[0]} already exists.","replayed")
 
 
 def verify_job(row):
@@ -106,9 +115,9 @@ class AutonomyCommands:
         if not permitted(self,commands):
             return failure("Queued action denied.","permission_denied")
         digest=fingerprint(request_id,priority,commands,start,end)
-        prior=store.db.execute("SELECT id,digest FROM agent_jobs WHERE request_id=?",(request_id,)).fetchone()
-        if prior:
-            return Result(True,f"Job #{prior[0]} already exists.","replayed") if prior[1]==digest else failure("Request ID already used.","conflict")
+        prior=prior_job(store,request_id,digest)
+        if prior is not None:
+            return prior
         if store.db.execute("SELECT count(*) FROM agent_jobs").fetchone()[0]>=MAX_JOBS:
             return failure("Queue capacity reached; no automatic eviction.","limit")
         i=store.db.execute("INSERT INTO agent_jobs(request_id,priority,payload,digest,not_before,not_after) VALUES (?,?,?,?,?,?)",(request_id,priority,encode(commands),digest,start,end)).lastrowid
@@ -133,7 +142,7 @@ class AutonomyCommands:
         except (ValueError,RecursionError,TypeError):
             return failure("Invalid stored plan.","invalid_plan")
         # Queue review is a deliberate read permission over plaintext job data.
-        return Result(True,f"Job #{i} [{row[5]}] priority={row[2]} risk={risk(commands)}\nWindow: {row[7] or 'immediate'} to {row[8] or 'none'}\nApproval until: {row[9] or 'none'}\nPlan: {encode(commands)}\nFingerprint: {row[4]}")
+        return Result(True,f"Job #{i} [{row[5]}] priority={row[2]} risk={risk(commands)}\nWindow: {row[7] or 'immediate'} to {row[8] or 'none'}\nApproval until: {row[9] or 'none'}\nPlan: {encode(commands,ensure_ascii=False)}\nFingerprint: {row[4]}")
 
     def _queue_approve(self,store,arg,usage):
         parts=arg.split()

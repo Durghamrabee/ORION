@@ -9,7 +9,7 @@ class GoalPlanner:
         if canonical_phrase(text) in {"show goals","اعرض اهدافي","اعرض أهدافي"}:
             return Proposal("goals",(Step("goals"),))
         # Explicit goal title; user supplies requested milestones, not invented completions.
-        match = re.fullmatch(r"(?:plan goal|خطط لهدف) (\S+)\s*=\s*([^;]+)(?:;(.+))?",text,re.IGNORECASE)
+        match = re.fullmatch(r"(?:plan goal|خطط لهدف) (\S+?)\s*=\s*([^;]+)(?:;(.+))?",text,re.IGNORECASE)
         if match:
             key,title,milestones = match.groups()
             if not parts_valid([key]):
@@ -34,7 +34,7 @@ class GoalPlanner:
 class KnowledgePlanner:
     def propose(self,text):
         for pattern,tool in (
-            (r"(?:set preference|احفظ تفضيل) (\S+)\s*=\s*(.+)","pref-set"),
+            (r"(?:set preference|احفظ تفضيل) (\S+?)\s*=\s*(.+)","pref-set"),
             (r"(?:get preference|اعرض تفضيل) (\S+)","pref-get"),
             (r"(?:link notes|اربط ملاحظتين) (\S+) (\S+) (\S+)","link-add"),
             (r"(?:show links|اعرض علاقات) (\S+)","links"),

@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import tempfile
 import unittest
@@ -26,6 +27,15 @@ class DesktopRPCTests(unittest.TestCase):
         self.assertTrue(self.call("desktop-launch",mock,name="notepad",confirmed=True)["ok"])
         mock.launch.assert_called_once_with("notepad",confirmed=True)
         self.assertFalse(self.call("desktop-launch",mock,name="notepad",confirmed=True,extra=True)["ok"])
+    def test_readiness_requires_system_inspection(self):
+        for core in (Core(self.core.memory), Core(self.core.memory,system_enabled=True,denied={"system"}),
+                     Core(self.core.memory,{"write"},system_enabled=True)):
+            interaction=Interaction(core)
+            self.assertFalse(interaction.readiness_allowed())
+            self.assertEqual(self.call("readiness",interaction)["code"],"permission_denied")
+        self.assertTrue(self.call("readiness",Interaction(self.core))["ok"])
+
+    @unittest.skipUnless(importlib.util.find_spec("PIL"),"optional Pillow")
     def test_screen_preview(self):
         from PIL import Image
         mock=Mock()

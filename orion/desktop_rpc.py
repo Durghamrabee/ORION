@@ -15,7 +15,7 @@ def desktop_dispatch(interaction,data):
         return {"protocol":1,"ok":False,"code":code,"text":text}
     if method=="readiness" and set(data)=={"protocol","method"}:
         from .doctor import report
-        if not interaction.core.policy.allows("system","read") or not interaction.core.system_enabled:
+        if not interaction.readiness_allowed():
             return fail("permission_denied","Readiness inspection denied.")
         return result("Dependency readiness only.",readiness=report(interaction.speech_model))
     if data.get("confirmed") is not True:

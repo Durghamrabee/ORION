@@ -37,7 +37,7 @@ The protocol remains local stdin/stdout, no network authentication.
     device-show plc
     device-remove plc --confirm
     tool-register check health
-    tools-local
+    tools-local [PAGE]
     tool-call check
     tool-remove check --confirm
 

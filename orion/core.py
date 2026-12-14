@@ -115,7 +115,7 @@ COMMANDS = MappingProxyType({
     "device-show": Command("read","device-show NAME","_device_show"),
     "device-remove": Command("delete","device-remove NAME --confirm","_device_remove"),
     "tool-register": Command("write","tool-register NAME READ_TARGET","_tool_register"),
-    "tools-local": Command("read","tools-local","_tools_local"),
+    "tools-local": Command("read","tools-local [PAGE]","_tools_local"),
     "tool-call": Command("read","tool-call NAME","_tool_call"),
     "tool-remove": Command("delete","tool-remove NAME --confirm","_tool_remove"),
     "system-info": Command("read","system-info","_system_info"),
@@ -320,9 +320,9 @@ class Core(StrategyCommands, ExecutiveCommands, AutonomyCommands, RegistryComman
 
     def _tasks(self, store, arg, usage):
         parts = arg.casefold().split()
-        state = parts[0] if parts else "open"
-        offset = offset_for(parts[1] if len(parts) == 2 else "")
-        if len(parts) > 2 or state not in {"open", "done", "all"} or offset is None:
+        state = parts.pop(0) if parts and parts[0] in {"open", "done", "all"} else "open"
+        offset = offset_for(parts[0] if parts else "")
+        if len(parts) > 1 or offset is None:
             return failure(usage)
         return Result(True, page(f"#{i} [{'done' if done else 'open'}] {title}" for i, title, done in store.tasks(state, offset)))
 

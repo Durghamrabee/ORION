@@ -212,6 +212,12 @@ class AutonomyTests(unittest.TestCase):
     def test_private_database_mode(self):
         self.assertEqual(stat.S_IMODE(self.mem.path.stat().st_mode),0o600)
 
+    def test_time_conversion_does_not_truncate_or_normalize_invalid_offsets(self):
+        self.assertEqual(parse_due("2027-01-01T00:15:00+03:00"),"2026-12-31T21:15:00+00:00")
+        for suffix in (".0000001Z",",0000001Z","+03:00:00.5","+01:60","-02:10:60"):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                parse_due("2027-01-01T00:00:00"+suffix)
+
     def test_fractional_timestamp_rejected(self):
         with self.assertRaises(ValueError):
             parse_due("2027-01-01T00:00:00.500Z")

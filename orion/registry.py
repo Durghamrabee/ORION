@@ -1,5 +1,6 @@
 """Declarative local device inventory and restricted read-only tool aliases."""
 import re
+from itertools import islice
 from .contracts import Result, failure, page, offset_for
 
 NAME=re.compile(r"[a-z][a-z0-9_-]{0,63}\Z")
@@ -64,10 +65,12 @@ class RegistryCommands:
         return Result(True,"Read-only tool alias registered.")
 
     def _tools_local(self,store,arg,usage):
-        if arg:
+        offset=offset_for(arg)
+        if offset is None:
             return failure(usage)
         rows=store.db.execute("SELECT name,target FROM local_tools ORDER BY name")
-        return Result(True,page(f"{n} -> {t}" for n,t in rows if t in READ_TARGETS and self.allowed(t)))
+        visible=(f"{n} -> {t}" for n,t in rows if t in READ_TARGETS and self.allowed(t))
+        return Result(True,page(islice(visible,offset,None)))
 
     def _tool_call(self,store,arg,usage):
         if not name_ok(arg):

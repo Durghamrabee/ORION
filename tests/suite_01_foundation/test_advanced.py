@@ -60,6 +60,17 @@ class AdvancedTests(unittest.TestCase):
         self.assertTrue(new_core.execute("task-delete 1 --confirm").ok)
         self.assertIn("#2", new_core.execute("task-add Next").text)
 
+    def test_task_page_without_state(self):
+        with self.memory.transaction() as store:
+            for i in range(52):
+                store.task_add(str(i))
+            store.task_done(1)
+        self.assertEqual(self.core.execute("tasks 2").text, "#52 [open] 51")
+        self.assertEqual(self.core.execute("المهام 2").text, self.core.execute("tasks open 2").text)
+        self.assertEqual(self.core.execute("tasks all 2").text, "#51 [open] 50\n#52 [open] 51")
+        for arg in ("0", "open 0", "1 2", "all 2 extra"):
+            self.assertFalse(self.core.execute("tasks " + arg).ok)
+
     def test_task_invalid_id(self):
         for value in ("", "0", "-1", "9999999999999999999", "1.2", "١"):
             self.assertEqual(self.core.execute("task-done " + value).code, "invalid")

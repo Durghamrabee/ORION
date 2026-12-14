@@ -1,4 +1,5 @@
 """Durable one-shot reminders, UTC storage and explicit acknowledgment."""
+import re
 from datetime import datetime, timezone, timedelta
 
 
@@ -9,6 +10,12 @@ def utc_stamp(value):
 
 
 def parse_due(value):
+    # fromisoformat truncates long fractions and normalizes invalid offset minutes.
+    # Validate before conversion so a deadline cannot silently move.
+    if not isinstance(value, str) or re.search(r"[.,]0*[1-9]", value):
+        raise ValueError("Whole seconds required")
+    if not re.search(r"(?:Z|[+-][0-9]{2}(?::?[0-5][0-9](?::?[0-5][0-9])?)?(?:[.,]0+)?)\Z", value):
+        raise ValueError("Invalid timezone offset")
     # Python 3.10 compatibility for trailing Z.
     dt=datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
     if dt.microsecond:

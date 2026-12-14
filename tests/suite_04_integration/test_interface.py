@@ -1,3 +1,4 @@
+import importlib.util
 import os
 import tempfile
 import unittest
@@ -91,7 +92,8 @@ class InterfaceTests(unittest.TestCase):
         vosk.Model.assert_called_once_with(str(model_dir.resolve()))
         speaker.init.return_value.say.assert_called_once_with("hello")
 
-    def test_vision_and_ocr_mock(self):
+    @unittest.skipUnless(importlib.util.find_spec("PIL"),"optional Pillow")
+    def test_vision_mock(self):
         from PIL import Image
         actions=Interaction(self.core,vision=True)
         image=Image.new("RGB",(64,32),(10,20,30))
@@ -99,13 +101,18 @@ class InterfaceTests(unittest.TestCase):
             self.assertIs(actions.capture(),image)
             grab.assert_called_once_with(all_screens=False)
         self.assertIn("(10, 20, 30)",actions.analyze(image))
+        image.close()
+
+    @unittest.skipUnless(importlib.util.find_spec("pytesseract"),"optional OCR dependency")
+    def test_ocr_mock(self):
         import pytesseract
+        actions=Interaction(self.core,vision=True)
+        image=Mock()
         with patch.object(pytesseract,"image_to_string",return_value="Read text") as ocr:
             self.assertEqual(actions.ocr(image,"ara"),"Read text")
             ocr.assert_called_once_with(image,lang="ara",timeout=15)
         with self.assertRaises(InteractionError):
             actions.ocr(image,"invalid")
-        image.close()
 
     def test_external_features_not_model_tools(self):
         self.assertTrue({"desktop","voice","vision"}.isdisjoint(CognitiveEngine(self.core).available_tools()))
@@ -138,6 +145,10 @@ class InterfaceTests(unittest.TestCase):
         window.request("add task GUI release")
         wait()
         self.assertIsNotNone(window.pending)
+        original=window.pending
+        window.request("show tasks")
+        self.assertIs(window.pending,original)
+        self.assertFalse(window.busy)
         window.simulate()
         wait()
         self.assertNotIn("GUI release",self.core.execute("tasks").text)

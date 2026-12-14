@@ -46,6 +46,26 @@ class MissionTests(unittest.TestCase):
         self.assertTrue(self.rpc("mission-resume",confirmed=True)["ok"])
         self.assertEqual(self.rpc("mission-run",confirmed=True)["code"],"idle")
 
+    def test_stage_retry_after_execution(self):
+        self.core.execute("task-add First")
+        self.assertTrue(self.stage("complete task 1")["ok"])
+        self.assertTrue(self.approve()["ok"])
+        self.rpc("mission-resume",confirmed=True)
+        self.assertEqual(self.rpc("mission-run",confirmed=True)["code"],"job_completed")
+        self.assertEqual(self.stage("complete task 1")["code"],"replayed")
+        self.assertEqual(self.stage("complete task 999")["code"],"conflict")
+        self.assertIn("pending=0",self.rpc("mission-status")["text"])
+        plan=self.rpc("prepare",text="complete task 1")["plan"]
+        self.core=Core(self.core.memory,denied={"task-done"})
+        retry=self.rpc("mission-stage",plan=plan,request_id="mission_test_0001",confirmed=True)
+        self.assertEqual(retry["code"],"permission_denied")
+
+    def test_review_displays_arabic_without_changing_fingerprint(self):
+        self.assertTrue(self.stage("أضف مهمة مراجعة الملف")["ok"])
+        review=self.rpc("mission-review",id="1")
+        self.assertIn("مراجعة الملف",review["text"])
+        self.assertTrue(self.approve()["ok"])
+
     def test_failed_critic_does_not_stage(self):
         r=self.stage("complete task 999")
         self.assertFalse(r["ok"])

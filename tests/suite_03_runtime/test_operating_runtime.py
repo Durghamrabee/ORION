@@ -107,6 +107,17 @@ class OperatingRuntimeTests(unittest.TestCase):
         self.assertFalse(self.core.execute("device-remove plc").ok)
         self.assertTrue(self.core.execute("device-remove plc --confirm").ok)
 
+    def test_tools_paginate_after_policy_filter(self):
+        with self.core.memory.transaction() as store:
+            store.db.execute("INSERT INTO local_tools VALUES ('hidden','health')")
+            store.db.executemany("INSERT INTO local_tools VALUES (?, 'status')",
+                                 [(f"tool{i:02}",) for i in range(51)])
+        restricted=Core(self.core.memory,denied={"health"})
+        self.assertIn("tool49 -> status",restricted.execute("tools-local").text)
+        self.assertEqual(restricted.execute("tools-local 2").text,"tool50 -> status")
+        self.assertEqual(restricted.execute("tools-local 3").text,"(empty)")
+        self.assertFalse(restricted.execute("tools-local 0").ok)
+
     def test_tool_registry_policy(self):
         self.assertTrue(self.core.execute("tool-register check health").ok)
         self.assertIn("check -> health",self.core.execute("tools-local").text)

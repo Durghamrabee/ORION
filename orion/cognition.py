@@ -81,7 +81,7 @@ EXACT = MappingProxyType({
     "show resources": "resources", "اعرض الموارد": "resources",
 })
 PATTERNS = (
-    (r"(?:remember|احفظ) (\S+)\s*=\s*(.+)", "remember"),
+    (r"(?:remember|احفظ) (\S+?)\s*=\s*(.+)", "remember"),
     (r"(?:recall|استرجع) (\S+)", "recall"),
     (r"(?:search for|ابحث عن) (.+)", "search"),
     (r"(?:add task|أضف مهمة|اضف مهمة) (.+)", "task-add"),
@@ -89,9 +89,9 @@ PATTERNS = (
     (r"(?:reopen task|افتح مهمة) ([0-9]+)", "task-reopen"),
     (r"(?:edit task|عدل مهمة) ([0-9]+)\s*=\s*(.+)", "task-edit"),
     (r"(?:remind me at|ذكرني في) (\S+)\s*:\s+(.+)", "remind"),
-    (r"(?:tag note|وسم ملاحظة) (\S+)\s*=\s*(\S+)", "tag-add"),
+    (r"(?:tag note|وسم ملاحظة) (\S+?)\s*=\s*(\S+)", "tag-add"),
     (r"(?:find tag|ابحث بالوسم) (\S+)", "tag-find"),
-    (r"(?:create project|أنشئ مشروع|انشئ مشروع) (\S+)\s*=\s*(.+)", "project"),
+    (r"(?:create project|أنشئ مشروع|انشئ مشروع) (\S+?)\s*=\s*(.+)", "project"),
 )
 
 
@@ -240,13 +240,18 @@ class CognitiveEngine:
             return Outcome(False, "invalid_plan", "Invalid or unsupported plan; nothing executed.")
         return Outcome(True, "planned", "Plan prepared; no actions executed.", plan)
 
+    def validate_write_plan(self, plan):
+        """Bind rehearsal and staging to the same policy-checked commands."""
+        if type(plan) is not Plan:
+            raise ValueError("Invalid plan")
+        commands,write=self._validate(plan.intent,plan.steps)
+        if not write or plan.requires_approval is not True or plan.fingerprint!=digest_plan(plan.intent,plan.steps):
+            raise ValueError("Expected an unchanged write plan")
+        return commands
+
     def simulate(self, plan):
         try:
-            if type(plan) is not Plan:
-                raise ValueError("Invalid plan")
-            commands,write=self._validate(plan.intent,plan.steps)
-            if plan.fingerprint!=digest_plan(plan.intent,plan.steps) or plan.requires_approval is not write or not write:
-                raise ValueError("Only unchanged write plans may be simulated")
+            commands=self.validate_write_plan(plan)
         except PermissionError:
             return Outcome(False,"permission_denied","Plan denied by local policy.")
         except (ValueError,OverflowError,TypeError):

@@ -5,9 +5,10 @@ creates a pending job; separate queue review and approval are mandatory.
 No model, external worker, new permissions, network or automatic queue resume.
 """
 import json
+import sqlite3
 from dataclasses import asdict
-from .cognition import CognitiveEngine, validate_step
-from .autonomy import QUEUE_ACTIONS
+from .cognition import CognitiveEngine
+from .autonomy import QUEUE_ACTIONS, fingerprint, prior_job
 from .contracts import task_id
 from .workflow import REQUEST_ID
 
@@ -35,16 +36,29 @@ def dispatch_mission(core,data,decode_plan):
         plan=decode_plan(data["plan"])
         if any(step.tool not in QUEUE_ACTIONS for step in plan.steps):
             return fail("unsupported","Only queue-supported cognitive write plans may become missions.")
-        engine=CognitiveEngine(core)
-        rehearsal=engine.simulate(plan)
+        try:
+            commands=CognitiveEngine(core).validate_write_plan(plan)
+        except PermissionError:
+            return fail("permission_denied","Plan denied by local policy.")
+        except (ValueError,OverflowError,TypeError):
+            return fail("invalid_plan","Only unchanged write plans may be staged.")
+        command="queue-add 3 "+request_id+" "+json.dumps(commands,ensure_ascii=False,separators=(",",":"))
+        if len(command)>4096:
+            return fail("limit","Mission command exceeds queue input limit.")
+        # A completed job may no longer pass rehearsal (e.g. complete task 1).
+        # Check retries before rehearsal. Queue insertion checks again under its write lock.
+        try:
+            with core.memory.read_transaction() as store:
+                prior=prior_job(store,request_id,fingerprint(request_id,3,commands))
+        except (OSError,sqlite3.Error):
+            return fail("storage_error","Could not check existing missions.")
+        if prior is not None:
+            return {"protocol":1,**asdict(prior)}
+        rehearsal=core.simulate_workflow(commands)
         critic={"state":"passed" if rehearsal.ok and rehearsal.code=="simulated" else "rejected",
                 "code":rehearsal.code,"fingerprint":plan.fingerprint}
         if critic["state"]!="passed":
             return fail(rehearsal.code,"Critic rejected the plan: "+rehearsal.text,critic=critic)
-        commands=[validate_step(step) for step in plan.steps]
-        command="queue-add 3 "+request_id+" "+json.dumps(commands,ensure_ascii=False,separators=(",",":"))
-        if len(command)>4096:
-            return fail("limit","Mission command exceeds queue input limit.",critic=critic)
         return execute(command,critic=critic)
     if method in {"mission-list","mission-status"} and set(data)==base:
         return execute("queue-list" if method=="mission-list" else "queue-status")

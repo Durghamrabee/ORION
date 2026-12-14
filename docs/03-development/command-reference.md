@@ -54,7 +54,7 @@ python -m unittest discover -s tests -v
 | forget project --confirm | Delete a note |
 | search QUERY | Search note keys and values (case-insensitive literal search) |
 | task-add TITLE | Create a persistent task |
-| tasks [open\|done\|all] | List tasks (default: open) |
+| tasks [open\|done\|all] [PAGE] | List tasks on page 1 by default. Use `tasks 2` for the second page of open tasks. |
 | task-done ID | Complete a task |
 | task-delete ID --confirm | Delete a task |
 | exit | Close the CLI |

@@ -81,7 +81,7 @@ class Window:
         self.button(side,"Tasks",lambda:self.request("show tasks"))
         self.button(side,"Daily briefing",lambda:self.request("ملخص اليوم"))
         self.button(side,"Memory search",self.search_memory,enabled=core.allowed("search"))
-        self.button(side,"Readiness check",self.readiness)
+        self.button(side,"Readiness check",self.readiness,enabled=self.interaction.readiness_allowed())
         self.button(side,"Open Notepad",lambda:self.launch("notepad"),enabled=self.interaction.allowed("desktop","write"))
         self.button(side,"Open Calculator",lambda:self.launch("calculator"),enabled=self.interaction.allowed("desktop","write"))
         main=tk.Frame(body,bg=PANEL,padx=16,pady=12)
@@ -171,10 +171,12 @@ class Window:
     def request(self,text=None):
         if self.busy:
             return
+        if self.pending is not None:
+            self.append("ORION","Approve or cancel the pending plan first.")
+            return
         value=(self.input.get() if text is None else text).strip()
         if not value:
             return
-        self.pending=None
         self.input.set("")
         self.append("YOU",value)
         self.run(lambda:self.controller.prepare(value),self.prepared)
@@ -217,6 +219,9 @@ class Window:
         self.append("SYSTEM",result.text)
 
     def readiness(self):
+        if not self.interaction.readiness_allowed():
+            self.append("ORION","Readiness inspection denied.")
+            return
         self.run(lambda:report(self.interaction.speech_model),
                  lambda value:self.append("READINESS","\n".join(
                      f"{name}: {'available' if ok else 'missing / not configured'}"

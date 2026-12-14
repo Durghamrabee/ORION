@@ -48,6 +48,15 @@ class CognitiveTests(unittest.TestCase):
         for phrase in ("", "a"*2049, "show tasks\nadd task x", "show tasks\u202e"):
             self.assertEqual(self.engine.prepare(phrase).code, "invalid")
 
+    def test_equals_in_values(self):
+        for phrase in ("remember key=x=y", "احفظ key=x=y", "انشئ مشروع key=x=y",
+                       "وسم ملاحظة key=x=y", "احفظ تفضيل key=x=y", "set preference key=x=y"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(self.engine.prepare(phrase).plan.steps[0].args, ("key", "x=y"))
+        plan = self.engine.prepare("plan goal key=x=y;one;two").plan
+        self.assertEqual(plan.steps[0].args, ("key", "-", "x=y"))
+        self.assertEqual(plan.steps[1].args, ("key-1", "key", "one"))
+
     def test_preview_no_side_effects(self):
         outcome = self.engine.prepare("احفظ project = ORION")
         self.assertTrue(outcome.ok)
