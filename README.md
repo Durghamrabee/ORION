@@ -19,7 +19,7 @@ on the owner's computer is still pending.
 | 5 | Run [Check-ORION.cmd](Check-ORION.cmd) to check optional dependencies. |
 
 For the compiled Flutter executable, download the **ORION-Flutter-Windows**
-artifact from [the verified build](https://github.com/Durghamrabee/ORION/actions/runs/49246483243).
+artifact from [the verified build](https://github.com/Durghamrabee/ORION/actions/runs/49263248938).
 Extract the entire archive, set ORION_PYTHON to an absolute path to the Python
 interpreter with ORION installed, then run Launch-ORION.cmd in the extracted folder.
 It is not a standalone installer. See [Flutter setup](docs/01-getting-started/FLUTTER.md).
@@ -64,6 +64,7 @@ python -m benchmarks.cognitive_benchmark
 - [Regression suite map](tests/README.md)
 - [Command reference](docs/03-development/command-reference.md)
 - [Core CI](.github/workflows/ci.yml) / [Flutter CI](.github/workflows/flutter.yml)
+- [Verified repository baseline and release assets](docs/04-releases/VERIFICATION.md)
 
 ## 05 · Boundaries
 

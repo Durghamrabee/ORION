@@ -26,5 +26,6 @@ Read in order. The architecture and command reference include historical milesto
 ## 04 — Releases
 - [Changelog](04-releases/CHANGELOG.md)
 - [Release acceptance checklist](04-releases/RELEASE_CHECKLIST.md)
-- [Verified Windows build](https://github.com/Durghamrabee/ORION/actions/runs/49246483243)
-- [Verified Python packages](https://github.com/Durghamrabee/ORION/actions/runs/49246483237)
+- [Verified Windows build](https://github.com/Durghamrabee/ORION/actions/runs/49263248938)
+- [Verified Python packages](https://github.com/Durghamrabee/ORION/actions/runs/49263249255)
+- [Verified repository baseline](04-releases/VERIFICATION.md)

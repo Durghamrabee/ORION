@@ -37,6 +37,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install build
       - run: python -m build
+      - run: python scripts/check_source_archive.py
       - name: Verify fresh wheel install
         shell: pwsh
         run: |

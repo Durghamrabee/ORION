@@ -11,6 +11,8 @@ fixed Windows app launch, one-shot screen/OCR, backup and recovery.
   directory; version, health, dependency doctor; optional package install/import.
 - No CI dependency on live API keys, microphone, OCR language packs or physical hardware.
 - CI results must be checked at the actual release commit, not inferred from previous runs.
+- Source distribution must preserve the repository documentation, scripts, Dart source and test suites.
+- See [verified baseline](VERIFICATION.md) for immutable build evidence.
 
 ## Owner acceptance (not yet executed)
 - Setup and both launchers on owner Windows computer, existing database backup.

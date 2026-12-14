@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0rc1 — Repository organization and release verification
+- Numbered documentation and five Python regression suites; stable Python imports and root launcher compatibility preserved.
+- Windows operations consolidated under scripts/windows; repository navigation checker added to CI.
+- Source distribution includes developer guides, test sources, scripts and Flutter source; verify archive inventory before publishing.
+- Verified build evidence and artifact links are recorded separately in [VERIFICATION.md](VERIFICATION.md). Core schema and version unchanged.
+
 ## Flutter desktop integration (1.0.0 RC1 core)
 - Add Flutter/Dart responsive desktop command center and animated orb.
 - Extend opt-in local JSON protocol for measured metrics and confirmed native interaction.
