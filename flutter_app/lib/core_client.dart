@@ -10,17 +10,27 @@ abstract class CoreClient {
 }
 
 class LocalCoreClient implements CoreClient {
-  LocalCoreClient({String? python, this.database, this.config})
-      : python = python ?? Platform.environment['ORION_PYTHON'] ??
-            (Platform.isWindows ? 'python.exe' : 'python3');
+  LocalCoreClient({String? python, this.database, this.config, this.enableFull = false})
+      : python = python ?? resolvePython();
   final String python;
   final String? database;
   final String? config;
+  final bool enableFull;
+
+  static String resolvePython({String? executable, Map<String,String>? environment}) {
+    final env = environment ?? Platform.environment;
+    if (Platform.isWindows) {
+      final root = File(executable ?? Platform.resolvedExecutable).parent.path;
+      final bundled = File(root + r'\runtime\python.exe');
+      if (bundled.existsSync()) return bundled.path;
+    }
+    return env['ORION_PYTHON'] ?? (Platform.isWindows ? 'python.exe' : 'python3');
+  }
 
   @override
   bool get connected => Platform.isWindows || Platform.isLinux || Platform.isMacOS;
   @override
-  bool get full => connected && Platform.environment['ORION_FULL'] == '1';
+  bool get full => connected && (enableFull || Platform.environment['ORION_FULL'] == '1');
 
   @override
   Future<Map<String, dynamic>> call(String method,

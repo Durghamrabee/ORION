@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 RC1 — Windows installer candidate
+- Add private per-user Inno Setup packaging with embedded Python and app-local MSVC libraries.
+- Flutter detects bundled runtime and supports explicit full-mode shortcut.
+- CI builds, tests installed RPC, reinstalls, uninstalls and checks external data preservation before artifact upload.
+- No bundled speech models or Tesseract; unsigned and native acceptance pending.
+
 ## 1.0.0rc1 — Repository organization and release verification
 - Numbered documentation and five Python regression suites; stable Python imports and root launcher compatibility preserved.
 - Windows operations consolidated under scripts/windows; repository navigation checker added to CI.

@@ -11,3 +11,7 @@ recursive-include flutter_app/lib *.dart
 recursive-include flutter_app/test *.dart
 recursive-include .github/workflows *.yml
 global-exclude *.py[cod]
+
+recursive-include installer *.iss *.ps1 *.py *.md
+prune installer/stage
+prune installer/output

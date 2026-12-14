@@ -16,6 +16,7 @@ def main():
         ("tests", ("*.py", "*.md")),
         ("benchmarks", ("*.py", "*.md")),
         ("scripts", ("*.py", "*.cmd", "*.md")),
+        ("installer", ("*.iss", "*.ps1", "*.py", "*.md")),
         ("orion", ("*.py", "README.md")),
         ("flutter_app/lib", ("*.dart",)),
         ("flutter_app/test", ("*.dart",)),

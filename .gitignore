@@ -21,3 +21,6 @@ config.local.json
 *.local.json
 
 models/
+
+installer/stage/
+installer/output/

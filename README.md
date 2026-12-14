@@ -25,6 +25,8 @@ interpreter with ORION installed, then run Launch-ORION.cmd in the extracted fol
 It is not a standalone installer. See [Flutter setup](docs/01-getting-started/FLUTTER.md).
 For Arabic instructions: [دليل التشغيل](docs/01-getting-started/START_AR.md).
 
+See [Windows installer RC1](docs/01-getting-started/INSTALLER.md) for the bundled installer workflow and verification requirements.
+
 ## 02 · Repository map
 
 ```text
@@ -32,6 +34,7 @@ ORION/
 ├── orion/          Python package (core, storage, cognition, adapters)
 ├── flutter_app/    Dart UI, process transport and Flutter tests
 ├── scripts/        Windows setup, launch and distribution utilities
+├── installer/      Bundled Windows installer and acceptance scripts
 ├── tests/          Ordered Python regression suites
 ├── benchmarks/     Core and cognitive measurements
 ├── docs/           Numbered documentation and release history

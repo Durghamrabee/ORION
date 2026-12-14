@@ -5,7 +5,7 @@ import 'core_client.dart';
 
 const bg=Color(0xff071019), panel=Color(0xff101e2b), cyan=Color(0xff67e8f9), muted=Color(0xff9aafbf);
 
-void main()=>runApp(OrionApp(client:LocalCoreClient()));
+void main(List<String> args)=>runApp(OrionApp(client:LocalCoreClient(enableFull:args.contains('--full'))));
 
 class OrionApp extends StatelessWidget {
   const OrionApp({super.key,required this.client});
