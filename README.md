@@ -1,6 +1,6 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.1.3 | Local-first | Private project
+Version 0.1.4 | Local-first | Private project
 
 ORION Core is the first engineering milestone toward a personal assistant.
 This release is a deterministic command-line assistant, not a conversational AI yet.
@@ -137,3 +137,48 @@ coalescing missed occurrences. Until acknowledgment, the reminder remains due.
 Pages are 1-based; concurrent changes may shift pages.
 Audit output shows metadata only, newest first, up to 100 rows; the read itself is audited.
 Stats reflect state before the command's own audit entry. Back up before schema upgrade.
+
+## Runtime platform (0.1.4)
+
+- Knowledge tags: `tag-add project engineering`, `tag-find engineering`, `tag-remove project engineering`.
+- Diagnostics: `resources`, `diagnose`.
+- Config: add `"denied_commands": ["forget", "workflow"]` to restrict canonical commands.
+- Interactive context: `context-set project ORION`, `context-read` (memory only, session expires after 24 hours).
+- Trusted Python adapters can use SessionManager for bounded, permission-restricted sessions.
+  Sessions do not authenticate callers or isolate the shared database.
+
+### Atomic workflows
+
+Save a JSON array such as `["remember project ORION", "tag-add project engineering", "task-add Review"]`
+in a private file, then run:
+
+```sh
+python -m orion --workflow workflow.local.json --request-id request_000000001 --json
+```
+
+Use a unique random request ID per logical request and reuse it only for a retry.
+Only selected non-destructive mutations are allowed. Failed steps roll back all steps and
+the receipt; replay returns a generic success, not original output. Receipt IDs are global
+to this single-owner database, retained up to 10000; further new IDs fail closed.
+Digests are not privacy-preserving hashes of low-entropy input. Do not put secrets in workflows.
+
+### Optional encrypted vault
+
+```sh
+python -m pip install -e ".[vault]"
+python -m orion.vault ~/.orion/vault.key
+python -m orion --vault-key-file ~/.orion/vault.key
+```
+
+In the interactive prompt: `vault-put NAME VALUE`, `vault-get NAME`,
+`vault-delete NAME --confirm`. Create the parent directory first if needed.
+Keep the key separate from database backups; losing it makes encrypted values unrecoverable.
+Names, ordinary notes/tasks/reminders and audit metadata are NOT encrypted. Do not type
+secrets in shell arguments or workflow files. OS-level filesystem protection is still required.
+Use a trusted terminal; interactive input is visible. The vault is optional; no custom crypto.
+
+### Performance
+
+From the installed project root: `python -m benchmarks.core_benchmark --iterations 100`.
+Results are machine-dependent; no production throughput guarantee.
+Schema v4 migrates transactionally; back up before upgrading.

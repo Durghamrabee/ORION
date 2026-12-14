@@ -1,7 +1,7 @@
 """Shared schema checks for startup, diagnostics and recovery."""
 import sqlite3
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 
 def validate_schema(db, version):
@@ -14,6 +14,10 @@ def validate_schema(db, version):
         required["reminders"] = {"id", "due", "title", "ack"}
     if version >= 3:
         required["reminders"].add("repeat_seconds")
+    if version >= 4:
+        required["note_tags"] = {"note_key", "tag"}
+        required["workflow_receipts"] = {"request_id", "digest", "step_count"}
+        required["vault_notes"] = {"name", "ciphertext"}
     tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     if not required.keys() <= tables:
         raise sqlite3.DatabaseError("Missing ORION tables")
@@ -28,4 +32,6 @@ def validate_database(db):
     validate_schema(db, version)
     if db.execute("PRAGMA quick_check").fetchall() != [("ok",)]:
         raise sqlite3.DatabaseError("Invalid ORION database")
+    if db.execute("PRAGMA foreign_key_check").fetchone() is not None:
+        raise sqlite3.DatabaseError("Invalid foreign keys")
     return version

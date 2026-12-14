@@ -12,6 +12,8 @@ from .core import Core
 from .memory import Memory
 from .config import Settings
 from .backup import snapshot
+from .vault import Vault
+from .sessions import SessionManager
 
 
 def printable(text):
@@ -25,15 +27,20 @@ def main(argv=None):
     parser.add_argument("--db", type=Path, default=Path.home() / ".orion" / "memory.sqlite3")
     parser.add_argument("--read-only", action="store_true", help="Deny user data writes; audit still writes.")
     parser.add_argument("--config", type=Path, help="Trusted local JSON configuration")
+    parser.add_argument("--vault-key-file", type=Path, help="Optional local encryption key file")
+    parser.add_argument("--request-id", help="Idempotency key for --workflow")
     modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--workflow", type=Path, help="Execute a JSON array of commands atomically")
     modes.add_argument("--command", help="Execute one command and exit")
     modes.add_argument("--watch", action="store_true", help="Poll due reminders while foreground process runs")
     modes.add_argument("--backup", type=Path, metavar="NEW_FILE", help="Snapshot current database")
     modes.add_argument("--recover-from", type=Path, metavar="BACKUP", help="Recover into a new --db file")
     parser.add_argument("--json", action="store_true", help="Structured output (requires --command)")
     args = parser.parse_args(argv)
-    if args.json and args.command is None:
-        parser.error("--json requires --command")
+    if args.json and args.command is None and args.workflow is None:
+        parser.error("--json requires --command or --workflow")
+    if args.request_id is not None and args.workflow is None:
+        parser.error("--request-id requires --workflow")
     try:
         settings = Settings.load(args.config)
         permissions = settings.permissions & {"read"} if args.read_only else settings.permissions
@@ -45,9 +52,21 @@ def main(argv=None):
             print("Snapshot saved." if args.backup else "Recovery saved to new database.")
             return 0
         memory = Memory(args.db)
-        core = Core(memory, permissions, plugins=settings.plugins)
+        vault = Vault.from_file(args.vault_key_file) if args.vault_key_file else None
+        core = Core(memory, permissions, plugins=settings.plugins, denied=settings.denied, vault=vault)
     except (OSError, sqlite3.Error, ValueError):
         parser.exit(1, "Cannot initialize or copy local database/config. Check paths, permissions and schema.\n")
+    if args.workflow is not None:
+        try:
+            with args.workflow.open("rb") as stream:
+                raw = stream.read(131073)
+            if len(raw) > 131072:
+                raise ValueError("Workflow too large")
+            result = core.execute_workflow(json.loads(raw.decode("utf-8")), args.request_id)
+        except (OSError, ValueError, RecursionError):
+            parser.exit(1, "Invalid workflow file.\n")
+        print(json.dumps(asdict(result), ensure_ascii=True) if args.json else printable(result.text))
+        return 0 if result.ok else 1
     if args.watch:
         previous = None
         try:
@@ -66,14 +85,33 @@ def main(argv=None):
         result = core.execute(args.command)
         print(json.dumps(asdict(result), ensure_ascii=True) if args.json else printable(result.text))
         return 0 if result.ok else 1
-    print("ORION / Ω — type help or exit")
+    sessions = SessionManager(core, ttl=86400)
+    sid = sessions.open(permissions)
+    print("ORION / Ω — type help or exit; context-set KEY VALUE / context-read")
     while True:
         try:
             raw = input("orion> ")
             if raw.strip().casefold() in {"exit", "quit", "خروج"}:
+                sessions.close(sid)
                 return 0
-            print(printable(core.execute(raw).text))
+            parts = raw.strip().split(maxsplit=2)
+            if parts and parts[0].casefold() == "context-set":
+                if len(parts) != 3:
+                    print("context-set KEY VALUE")
+                else:
+                    sessions.set_context(sid, parts[1], parts[2])
+                    print("Context saved for this session.")
+            elif parts and parts[0].casefold() == "context-read":
+                if len(parts) != 1:
+                    print("context-read")
+                else:
+                    print(printable(json.dumps(sessions.context(sid), ensure_ascii=False)))
+            else:
+                print(printable(sessions.execute(sid, raw).text))
+        except (PermissionError, ValueError, KeyError):
+            print("Session operation denied or invalid.")
         except (EOFError, KeyboardInterrupt):
+            sessions.close(sid)
             print("\nGoodbye.")
             return 0
 

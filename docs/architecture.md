@@ -1,4 +1,4 @@
-# ORION v0.1.3 — Engineering design
+# ORION v0.1.4 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -99,3 +99,31 @@ not proof of semantic correctness or authenticity. v3 upgrades transactionally.
 Recurring acknowledgment is serialized with audit via BEGIN IMMEDIATE.
 A fixed interval is elapsed UTC seconds, not calendar recurrence or DST adjustment.
 Page offsets are bounded; audit queries and aggregate counts do not expose note values.
+
+## Runtime extension
+
+Policy intersects capabilities and explicit canonical deny rules, including aliases
+and watcher polling. SessionManager is an in-process trusted-adapter API with bounded
+capacity, fixed monotonic TTL and isolated ephemeral context; it is not authentication,
+a remote token service or per-user database isolation. The CLI uses a local session.
+Context changes are ephemeral and not recorded in the SQLite audit.
+
+Workflows permit only a bounded list of selected non-destructive mutations. Every step
+is policy checked; all database changes, audit entries and optional receipt commit
+in one transaction. Failed steps roll back, no failure audit is persisted in that
+transaction. Receipt keys are global to a single-owner database, capped at 10000
+without eviction; they prevent duplicate successful execution until backup rollback
+or database replacement. Replays are authorized again, return generic success, and
+emit no events. Digest storage does not guarantee input confidentiality.
+
+Schema v4 adds note tags (foreign key cascade), workflow receipts, and encrypted vault
+records. The optional cryptography Fernet backend authenticates ciphertext, binds
+it to the record name, and stores values separately from plaintext notes. It does
+not encrypt metadata or the whole database; key management remains local operator
+responsibility. Backups of the database do not include the key. No automatic key
+rotation, password-based encryption, or plaintext migration is provided.
+
+Diagnostics check registered handlers and database integrity, with disk/CPU-count
+and process CPU-time snapshots. These are not continuous monitoring or CPU/RAM
+utilization. Benchmark runs are opt-in; concurrent replay regression tests do not
+establish production-scale load limits.

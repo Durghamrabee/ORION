@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4 — Runtime platform
+- Restrictive command policy, bounded sessions and ephemeral context.
+- Atomic workflows with persistent idempotency receipts.
+- Knowledge tags, portable resources and self-diagnostics.
+- Optional authenticated encrypted vault using cryptography Fernet; ordinary database remains plaintext.
+- Schema v4 migration, concurrency and encryption regression tests, opt-in benchmark.
+
 ## 0.1.3 — Reliability and data management
 - Fixed-interval recurring reminders, missed-occurrence coalescing and atomic acknowledgment.
 - Page navigation for notes, search, tasks and reminders.

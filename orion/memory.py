@@ -75,6 +75,37 @@ class Store:
             self.db.execute("UPDATE reminders SET ack=1 WHERE id=?", (i,))
         return True
 
+    def tag_add(self, key, tag):
+        if self.get(key) is None:
+            return False
+        self.db.execute("INSERT OR IGNORE INTO note_tags(note_key,tag) VALUES (?,?)", (key,tag))
+        return True
+
+    def tag_remove(self, key, tag):
+        return self.db.execute("DELETE FROM note_tags WHERE note_key=? AND tag=?", (key,tag)).rowcount == 1
+
+    def tag_find(self, tag, offset=0):
+        return [r[0] for r in self.db.execute("SELECT note_key FROM note_tags WHERE tag=? ORDER BY note_key LIMIT ? OFFSET ?", (tag,PAGE_LIMIT+1,offset))]
+
+    def receipt(self, request_id):
+        return self.db.execute("SELECT digest,step_count FROM workflow_receipts WHERE request_id=?", (request_id,)).fetchone()
+
+    def save_receipt(self, request_id, digest, count):
+        # Fail closed at capacity rather than silently forgetting idempotency.
+        if self.db.execute("SELECT count(*) FROM workflow_receipts").fetchone()[0] >= 10000:
+            raise sqlite3.DatabaseError("Receipt capacity reached")
+        self.db.execute("INSERT INTO workflow_receipts VALUES (?,?,?)", (request_id,digest,count))
+
+    def vault_put(self, name, token):
+        self.db.execute("INSERT INTO vault_notes VALUES (?,?) ON CONFLICT(name) DO UPDATE SET ciphertext=excluded.ciphertext", (name,token))
+
+    def vault_get(self, name):
+        row = self.db.execute("SELECT ciphertext FROM vault_notes WHERE name=?", (name,)).fetchone()
+        return row[0] if row else None
+
+    def vault_delete(self, name):
+        return self.db.execute("DELETE FROM vault_notes WHERE name=?", (name,)).rowcount == 1
+
     def audit_entries(self, limit):
         return self.db.execute("SELECT id,at,action,outcome FROM audit ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
 
@@ -123,10 +154,17 @@ class Memory:
             if version < 3:
                 db.execute("ALTER TABLE reminders ADD COLUMN repeat_seconds INTEGER NOT NULL DEFAULT 0 CHECK(repeat_seconds BETWEEN 0 AND 31536000)")
                 db.execute("PRAGMA user_version = 3")
+            if version < 4:
+                db.execute("CREATE TABLE note_tags (note_key TEXT NOT NULL REFERENCES notes(key) ON DELETE CASCADE, tag TEXT NOT NULL, PRIMARY KEY(note_key,tag))")
+                db.execute("CREATE INDEX note_tags_lookup ON note_tags(tag,note_key)")
+                db.execute("CREATE TABLE workflow_receipts (request_id TEXT PRIMARY KEY, digest TEXT NOT NULL, step_count INTEGER NOT NULL)")
+                db.execute("CREATE TABLE vault_notes (name TEXT PRIMARY KEY, ciphertext BLOB NOT NULL)")
+                db.execute("PRAGMA user_version = 4")
             validate_schema(db, SCHEMA_VERSION)
 
     def connect(self):
         db = sqlite3.connect(self.path, timeout=5)
+        db.execute("PRAGMA foreign_keys=ON")
         db.create_function("fold", 1, lambda value: value.casefold() if isinstance(value, str) else "")
         return db
 

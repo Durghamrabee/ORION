@@ -13,6 +13,7 @@ class Settings:
     permissions: frozenset = CAPABILITIES
     plugins: frozenset = frozenset(PLUGINS)
     poll_seconds: int = 5
+    denied: frozenset = frozenset()
 
     @classmethod
     def load(cls, path=None):
@@ -30,7 +31,7 @@ class Settings:
                 result[key] = value
             return result
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
-        if not isinstance(data, dict) or not data.keys() <= {"permissions", "plugins", "poll_seconds"}:
+        if not isinstance(data, dict) or not data.keys() <= {"permissions", "plugins", "poll_seconds", "denied_commands"}:
             raise ValueError("Invalid config keys")
         def names(key, allowed):
             values = data.get(key, sorted(allowed))
@@ -43,4 +44,10 @@ class Settings:
         interval = data.get("poll_seconds", 5)
         if type(interval) is not int or not 1 <= interval <= 3600:
             raise ValueError("Invalid poll_seconds")
-        return cls(names("permissions", CAPABILITIES), names("plugins", PLUGINS.keys()), interval)
+        from .core import COMMANDS
+        denied = data.get("denied_commands", [])
+        if not isinstance(denied, list) or not all(isinstance(v,str) for v in denied):
+            raise ValueError("Invalid denied_commands")
+        if not set(denied) <= COMMANDS.keys() | {"workflow", "context-set", "context-read"}:
+            raise ValueError("Unknown denied command")
+        return cls(names("permissions", CAPABILITIES), names("plugins", PLUGINS.keys()), interval, frozenset(denied))

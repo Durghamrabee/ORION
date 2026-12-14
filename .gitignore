@@ -16,3 +16,6 @@ dist/
 config.local.json
 *.sqlite3-journal
 *.sqlite-journal
+
+*.key
+*.local.json

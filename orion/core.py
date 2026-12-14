@@ -1,5 +1,6 @@
 """Allowlisted deterministic command engine; transport-independent."""
 import sqlite3
+import time
 import unicodedata
 from dataclasses import dataclass
 from datetime import datetime
@@ -10,6 +11,10 @@ from . import __version__
 from .memory import PAGE_LIMIT, SCHEMA_VERSION
 from .events import Event, EventBus
 from .plugins import PluginManager
+from .policy import Policy
+from .workflow import WORKFLOW_ACTIONS, AbortWorkflow, validate as validate_workflow
+from .diagnostics import resources
+from .vault import VaultError
 from .scheduler import now_utc, parse_due, utc_stamp, reminder_line
 
 
@@ -53,6 +58,14 @@ COMMANDS = MappingProxyType({
     "task-reopen": Command("write", "task-reopen ID", "_task_reopen"),
     "audit": Command("read", "audit [COUNT]", "_audit"),
     "stats": Command("read", "stats", "_stats"),
+    "tag-add": Command("write", "tag-add KEY TAG", "_tag_add"),
+    "tag-remove": Command("write", "tag-remove KEY TAG", "_tag_remove"),
+    "tag-find": Command("read", "tag-find TAG [PAGE]", "_tag_find"),
+    "resources": Command("read", "resources", "_resources"),
+    "diagnose": Command("read", "diagnose", "_diagnose"),
+    "vault-put": Command("write", "vault-put NAME VALUE", "_vault_put"),
+    "vault-get": Command("read", "vault-get NAME", "_vault_get"),
+    "vault-delete": Command("delete", "vault-delete NAME --confirm", "_vault_delete"),
 })
 DEFAULT_PERMISSIONS = frozenset({"read", "write", "delete"})
 ALIASES = MappingProxyType({
@@ -64,7 +77,10 @@ ALIASES = MappingProxyType({
     "التذكيرات": "reminders", "مستحق": "due", "تم-التذكير": "reminder-ack",
     "احذف-تذكير": "reminder-delete", "كرر-تذكير": "remind-every",
     "صفحة-بحث": "search-page", "عدل-مهمة": "task-edit", "افتح-مهمة": "task-reopen",
-    "السجل": "audit", "احصاء": "stats",
+    "السجل": "audit", "احصاء": "stats", "وسم": "tag-add",
+    "احذف-وسم": "tag-remove", "بحث-وسم": "tag-find",
+    "الموارد": "resources", "تشخيص": "diagnose",
+    "خزن-مشفر": "vault-put", "استرجع-مشفر": "vault-get", "احذف-مشفر": "vault-delete",
 })
 
 
@@ -96,14 +112,63 @@ def page(items):
 
 
 class Core:
-    def __init__(self, memory, permissions: FrozenSet[str] = DEFAULT_PERMISSIONS, *, plugins=None, events=None, clock=now_utc):
+    def __init__(self, memory, permissions: FrozenSet[str] = DEFAULT_PERMISSIONS, *, plugins=None, events=None, clock=now_utc, denied=(), vault=None):
         self.memory = memory
         self.plugins = PluginManager(plugins)
         self.events = events if events is not None else EventBus()
         self.clock = clock
-        self.permissions = frozenset(permissions)
-        if not self.permissions <= DEFAULT_PERMISSIONS:
-            raise ValueError("Unknown capability")
+        self.policy = Policy(frozenset(permissions), frozenset(denied))
+        if not self.policy.denied <= COMMANDS.keys() | {"workflow", "context-set", "context-read"}:
+            raise ValueError("Unknown denied command")
+        self.permissions = self.policy.permissions
+        self.vault = vault
+        self.started = time.monotonic()
+
+    def restricted(self, policy):
+        restricted = self.policy.restrict(policy.permissions, policy.denied)
+        return Core(self.memory, restricted.permissions, plugins=self.plugins.enabled,
+                    events=self.events, clock=self.clock, denied=restricted.denied, vault=self.vault)
+
+    def allowed(self, name):
+        command = COMMANDS.get(name)
+        return bool(command and self.plugins.allows(name) and self.policy.allows(name, command.permission))
+
+    def execute_workflow(self, commands, request_id=None):
+        """Commit all steps and optional receipt together, or none."""
+        try:
+            digest = validate_workflow(commands, request_id)
+        except ValueError:
+            return failure("Invalid workflow or request ID.")
+        if "workflow" in self.policy.denied:
+            return failure("Permission denied.", "permission_denied")
+        commands = tuple(commands)
+        # Re-check policy before any cached receipt lookup; no read or delete steps.
+        for raw in commands:
+            parts = raw.strip().split(maxsplit=1)
+            name = ALIASES.get(parts[0].casefold(), parts[0].casefold()) if parts else ""
+            if name not in WORKFLOW_ACTIONS or not self.allowed(name):
+                return failure("Workflow action denied.", "permission_denied")
+        try:
+            with self.memory.transaction() as store:
+                prior = store.receipt(request_id) if request_id is not None else None
+                if prior is not None:
+                    if prior[0] != digest:
+                        return failure("Request ID already used for different input.", "conflict")
+                    return Result(True, f"Workflow already committed: {prior[1]} steps.", "replayed")
+                for index, raw in enumerate(commands, 1):
+                    action, result = self._dispatch(store, raw)
+                    if not result.ok:
+                        raise AbortWorkflow(index, result.code)
+                    store.audit(action, "ok")
+                if request_id is not None:
+                    store.save_receipt(request_id, digest, len(commands))
+                store.audit("workflow", "ok")
+        except AbortWorkflow as exc:
+            return failure(f"Workflow rolled back at step {exc.index}: {exc.code}.", "workflow_failed")
+        except (OSError, sqlite3.Error):
+            return failure("Local storage error; workflow not committed.", "storage_error")
+        self.events.publish(Event("workflow", "ok", "ok"))
+        return Result(True, f"Workflow committed: {len(commands)} steps.")
 
     def execute(self, raw):
         try:
@@ -120,7 +185,7 @@ class Core:
         """Read due reminders for a trusted foreground watcher without audit churn."""
         if not self.plugins.allows("due"):
             return failure("Plugin disabled.", "plugin_disabled")
-        if "read" not in self.permissions:
+        if not self.policy.allows("due", "read"):
             return failure("Permission denied.", "permission_denied")
         try:
             with self.memory.read_transaction() as store:
@@ -140,14 +205,14 @@ class Core:
             return "unknown", failure("Unknown command. Type help.", "unknown_command")
         if not self.plugins.allows(name):
             return name, failure("Plugin disabled.", "plugin_disabled")
-        if command.permission not in self.permissions:
+        if not self.policy.allows(name, command.permission):
             return name, failure("Permission denied.", "permission_denied")
         return name, getattr(self, command.handler)(store, arg, command.usage)
 
     def _help(self, store, arg, usage):
         if arg:
             return failure(usage)
-        return Result(True, "\n".join(c.usage for name,c in COMMANDS.items() if c.permission in self.permissions and self.plugins.allows(name)))
+        return Result(True, "\n".join(c.usage for name,c in COMMANDS.items() if self.allowed(name)))
 
     def _status(self, store, arg, usage):
         return failure(usage) if arg else Result(True, f"ORION {__version__} | local | online")
@@ -289,3 +354,84 @@ class Core:
         if not self.plugins.allows("reminders"):
             values.pop("pending_reminders")
         return Result(True, "\n".join(f"{key}={value}" for key,value in values.items()))
+
+    def _tag_add(self, store, arg, usage):
+        parts = arg.split()
+        if len(parts) != 2 or not valid_key(parts[0]) or not valid_key(parts[1]):
+            return failure(usage)
+        return Result(True, "Tag saved.") if store.tag_add(parts[0],parts[1].casefold()) else failure("Note not found.", "not_found")
+
+    def _tag_remove(self, store, arg, usage):
+        parts = arg.split()
+        if len(parts) != 2 or not all(valid_key(x) for x in parts):
+            return failure(usage)
+        return Result(True, "Tag removed.") if store.tag_remove(parts[0],parts[1].casefold()) else failure("Tag not found.", "not_found")
+
+    def _tag_find(self, store, arg, usage):
+        parts = arg.split()
+        if not 1 <= len(parts) <= 2 or not valid_key(parts[0]):
+            return failure(usage)
+        offset = offset_for(parts[1] if len(parts) == 2 else "")
+        return failure(usage) if offset is None else Result(True, page(store.tag_find(parts[0].casefold(),offset)))
+
+    def _resources(self, store, arg, usage):
+        if arg:
+            return failure(usage)
+        try:
+            values = resources(self.memory.path)
+        except OSError:
+            return failure("Resource check failed.", "unhealthy")
+        return Result(True, "\n".join(f"{k}={v}" for k,v in values.items()))
+
+    def _diagnose(self, store, arg, usage):
+        if arg:
+            return failure(usage)
+        registry_ok = all(callable(getattr(self,c.handler,None)) for c in COMMANDS.values())
+        db_ok = store.health()
+        healthy = registry_ok and db_ok
+        return Result(healthy, f"registry={'ok' if registry_ok else 'failed'} database={'ok' if db_ok else 'failed'} schema={SCHEMA_VERSION} uptime_seconds={int(time.monotonic()-self.started)} event_failures={self.events.failures}", "ok" if healthy else "unhealthy")
+
+    def _vault_put(self, store, arg, usage):
+        if self.vault is None:
+            return failure("Vault not configured.", "vault_unavailable")
+        parts = arg.split(maxsplit=1)
+        if len(parts) != 2 or not valid_key(parts[0]):
+            return failure(usage)
+        # Refuse replacing a record that cannot be decrypted with this key.
+        try:
+            previous = store.vault_get(parts[0])
+            if previous is not None:
+                self.vault.unseal(parts[0],previous)
+            store.vault_put(parts[0],self.vault.seal(*parts))
+        except VaultError:
+            return failure("Vault key or record invalid.", "vault_error")
+        return Result(True, "Encrypted note saved.")
+
+    def _vault_get(self, store, arg, usage):
+        if self.vault is None:
+            return failure("Vault not configured.", "vault_unavailable")
+        if not valid_key(arg):
+            return failure(usage)
+        token = store.vault_get(arg)
+        if token is None:
+            return failure("Not found.", "not_found")
+        try:
+            return Result(True,self.vault.unseal(arg,token))
+        except VaultError:
+            return failure("Vault key or record invalid.", "vault_error")
+
+    def _vault_delete(self, store, arg, usage):
+        if self.vault is None:
+            return failure("Vault not configured.", "vault_unavailable")
+        parts = arg.split()
+        if len(parts) != 2 or parts[1] != "--confirm" or not valid_key(parts[0]):
+            return failure(usage)
+        token = store.vault_get(parts[0])
+        if token is None:
+            return failure("Not found.", "not_found")
+        try:
+            self.vault.unseal(parts[0],token)
+        except VaultError:
+            return failure("Vault key or record invalid.", "vault_error")
+        store.vault_delete(parts[0])
+        return Result(True, "Encrypted note deleted.")
