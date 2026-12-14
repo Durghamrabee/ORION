@@ -3,7 +3,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 AUDIT_LIMIT = 1000
 PAGE_LIMIT = 50
 
@@ -45,6 +45,23 @@ class Store:
     def task_delete(self, task_id):
         return self.db.execute("DELETE FROM tasks WHERE id=?", (task_id,)).rowcount == 1
 
+    def reminder_add(self, due, title):
+        return self.db.execute("INSERT INTO reminders(due,title) VALUES (?,?)", (due,title)).lastrowid
+
+    def reminders(self, due=None):
+        if due is None:
+            return self.db.execute("SELECT id,due,title,ack FROM reminders WHERE ack=0 ORDER BY due,id LIMIT ?", (PAGE_LIMIT+1,)).fetchall()
+        return self.db.execute("SELECT id,due,title,ack FROM reminders WHERE ack=0 AND due<=? ORDER BY due,id LIMIT ?", (due,PAGE_LIMIT+1)).fetchall()
+
+    def reminder_ack(self, i, now):
+        return self.db.execute("UPDATE reminders SET ack=1 WHERE id=? AND ack=0 AND due<=?", (i,now)).rowcount == 1
+
+    def reminder_delete(self, i):
+        return self.db.execute("DELETE FROM reminders WHERE id=?", (i,)).rowcount == 1
+
+    def health(self):
+        return self.db.execute("PRAGMA quick_check").fetchall() == [("ok",)]
+
     def audit(self, action, outcome):
         self.db.execute("INSERT INTO audit(action,outcome) VALUES (?,?)", (action, outcome))
         self.db.execute("DELETE FROM audit WHERE id <= (SELECT id FROM audit ORDER BY id DESC LIMIT 1 OFFSET ?)", (AUDIT_LIMIT,))
@@ -64,10 +81,14 @@ class Memory:
                 db.execute("CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY, at TEXT DEFAULT CURRENT_TIMESTAMP, action TEXT NOT NULL, outcome TEXT NOT NULL)")
                 db.execute("CREATE TABLE IF NOT EXISTS tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1)))")
                 db.execute("PRAGMA user_version = 1")
+            if version < 2:
+                db.execute("CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, due TEXT NOT NULL, title TEXT NOT NULL, ack INTEGER NOT NULL DEFAULT 0 CHECK(ack IN (0,1)))")
+                db.execute("CREATE INDEX IF NOT EXISTS reminders_due ON reminders(ack,due,id)")
+                db.execute("PRAGMA user_version = 2")
 
     def connect(self):
         db = sqlite3.connect(self.path, timeout=5)
-        db.create_function("fold", 1, str.casefold)
+        db.create_function("fold", 1, lambda value: value.casefold() if isinstance(value, str) else "")
         return db
 
     @contextmanager

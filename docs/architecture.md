@@ -1,4 +1,4 @@
-# ORION v0.1.1 — Engineering design
+# ORION v0.1.2 — Engineering design
 
 ## Scope
 A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
@@ -43,12 +43,12 @@ Never accept caller-supplied privileges.
 
 ## Persistence
 
-Schema v1 adds tasks and uses PRAGMA user_version. Existing v0.1.0 notes and audit entries are retained.
+Schema v1 adds tasks; schema v2 adds reminders and uses PRAGMA user_version. Existing v0.1.0 notes and audit entries are retained.
 Schema versions greater than supported are refused. Back up before upgrading.
 Commands use BEGIN IMMEDIATE and a 5-second SQLite lock timeout.
 Note searches are literal Unicode-casefold matches, returning at most 50 keys plus a truncation marker.
 Tasks have monotonic numeric IDs, open/done status and confirmed deletion. Listings are capped at 50;
-there is no pagination or task scheduling yet. No reminders are sent automatically.
+there is no pagination or automatic task execution. Separate reminders can be polled.
 
 ## Acceptance criteria
 - Local startup without API keys.
@@ -65,5 +65,29 @@ v0.5: desktop tools with explicit approval and least privilege.
 Future: vision, scheduling, MQTT/PLC integrations; never allow an LLM to bypass authorization.
 
 ## Known limitations
-CLI only; rule-based command syntax; no multi-user isolation, encryption, scheduler, or voice. Audit writes serialize concurrent requests; the current core assumes modest local workloads.
+CLI only; rule-based command syntax; no multi-user isolation, encryption, background notification service, or voice. Audit writes serialize concurrent requests; the current core assumes modest local workloads.
 Phone execution requires a Python environment. Android background execution is not guaranteed.
+
+## Core platform
+
+- Event bus: in-process, synchronous, metadata-only, emitted after commit; listener exceptions
+  are counted and do not invalidate committed operations. No durable event delivery.
+  Subscribers are trusted Python code; do not register untrusted callbacks.
+- Plugin manager: fixed built-in registry (reminders, health), configuration can disable
+  plugins, no dynamic imports or arbitrary third-party code. Capability checks still apply.
+- Configuration: strict JSON, 16 KiB maximum, no duplicate/unknown keys, validated
+  capability/plugin sets and 1–3600 second interval. CLI read-only intersects capabilities.
+- Scheduler: UTC, persisted one-shot reminders, explicit acknowledgement after due time.
+  Foreground polling provides at-least-once visibility across restarts, not guaranteed
+  notification delivery. No execution of user-supplied commands, recurrence or OS service.
+- Backup/recovery: SQLite backup API with schema/version and quick integrity checks.
+  Exclusive destination creation; never overwrites existing files. Only trusted local
+  database files; not encrypted. Recovery to separate database, then operator verifies.
+- Health: local SQLite quick_check and schema version; event failures are process-local.
+  This is on-demand diagnostics, not continuous remote monitoring.
+
+## Integration acceptance
+
+Regression tests cover v1 migration, event ordering and rollback, disabled plugin access,
+strict configuration, UTC boundary conditions, due acknowledgement, backup/restore and
+CLI integration. Android/Termux requires separate on-device acceptance.

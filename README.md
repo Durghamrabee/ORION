@@ -1,6 +1,6 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.1.1 | Local-first | Private project
+Version 0.1.2 | Local-first | Private project
 
 ORION Core is the first engineering milestone toward a personal assistant.
 This release is a deterministic command-line assistant, not a conversational AI yet.
@@ -78,3 +78,40 @@ No arbitrary shell execution, LLM calls or network access. Notes are not encrypt
 - [CI workflow](.github/workflows/ci.yml)
 
 Runtime dependencies: Python standard library only. No paid API required.
+
+## Core platform (0.1.2)
+
+```sh
+python -m orion --command "health"
+python -m orion --command "plugins"
+python -m orion --command "remind 2027-01-01T09:00:00+03:00 Review project"
+python -m orion --command "reminders"
+python -m orion --command "due"
+python -m orion --command "reminder-ack 1"
+python -m orion --command "reminder-delete 1 --confirm"
+python -m orion --watch
+```
+
+Reminders are one-shot, stored in UTC, and shown until explicitly acknowledged.
+Watch mode polls in the foreground only; stop it with Ctrl+C. It does not send push
+notifications or run arbitrary commands. Overdue reminders survive shutdown.
+A second CLI session can acknowledge reminders. Lists show at most 50 items;
+acknowledge or delete earlier reminders to reveal additional ones.
+
+Optional configuration: copy config.example.json to config.local.json, then
+`python -m orion --config config.local.json`. This file is trusted local operator
+configuration, not an authorization credential. Disabled plugins cannot dispatch.
+
+## Backup and recovery
+
+```sh
+python -m orion --db memory.sqlite3 --backup backup.sqlite3
+python -m orion --db recovered.sqlite3 --recover-from backup.sqlite3
+python -m orion --db recovered.sqlite3 --command health
+```
+
+Use existing source files and new destination filenames in existing directories.
+The SQLite backup API makes consistent snapshots; existing destinations are never
+overwritten. Recovery is into a separate file; verify it before switching.
+Snapshots contain personal data in plaintext, so keep them private and out of Git.
+Schema v2 is migrated automatically on opening, so back up before upgrading.

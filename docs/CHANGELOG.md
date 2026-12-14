@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.2 — Core platform
+- Post-commit metadata event bus with isolated subscriber failures.
+- Built-in plugin registry and strict local configuration.
+- Durable timezone-aware reminders and foreground polling.
+- Non-overwriting SQLite backup and recovery.
+- Health command and expanded integration/regression tests.
+- Schema v2 migration preserves notes and tasks.
+
 ## 0.1.1 — Core hardening
 - Command registry with explicit capability checks and stable result codes.
 - Atomic SQLite command/audit transaction and rollback on failure.

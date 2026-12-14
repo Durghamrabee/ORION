@@ -1,0 +1,5 @@
+{
+  "permissions": ["read", "write", "delete"],
+  "plugins": ["reminders", "health"],
+  "poll_seconds": 5
+}
