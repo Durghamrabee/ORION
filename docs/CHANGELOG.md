@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.1.1 — Core hardening
+- Command registry with explicit capability checks and stable result codes.
+- Atomic SQLite command/audit transaction and rollback on failure.
+- Schema migration from v0.1.0, refusal of newer schema versions.
+- Unicode case-insensitive literal note search, bounded output (50 results).
+- Persistent tasks: add, list, complete, confirmed delete.
+- Audit retention: latest 1000 entries; no note values or raw commands.
+- Single-command CLI, JSON output, exit codes, and --version.
+- Reject control characters; escape legacy terminal control sequences.
+- Expanded regression suite for Windows/Linux, migration, rollback and CLI.
+
+## 0.1.0
+Initial local command core, notes, permissions and CI.
+Windows test cleanup fixed by explicitly closing SQLite connections.
