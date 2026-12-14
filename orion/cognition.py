@@ -166,7 +166,10 @@ class CognitiveEngine:
         self.planner = planner if planner is not None else RulePlanner()
 
     def available_tools(self):
-        return tuple(name for name in sorted(READ_TOOLS | WRITE_TOOLS) if self.core.allowed(name))
+        if "cognitive" in self.core.policy.denied:
+            return ()
+        return tuple(name for name in sorted(READ_TOOLS | WRITE_TOOLS)
+                     if self.core.allowed(name) and (name not in WRITE_TOOLS or "workflow" not in self.core.policy.denied))
 
     def _validate(self, intent, steps):
         if not clean(intent, 64) or type(steps) is not tuple or not 1 <= len(steps) <= MAX_STEPS:

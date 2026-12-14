@@ -160,6 +160,26 @@ class CognitiveTests(unittest.TestCase):
         self.assertEqual(json.loads(run(extra).stdout)["code"],"replayed")
         self.assertIn("open_tasks=1",self.core.execute("stats").text)
 
+    def test_session_cognition_restriction_and_expiry(self):
+        from orion.sessions import SessionManager
+        clock = [0]
+        manager = SessionManager(self.core, ttl=5, clock=lambda: clock[0])
+        reader = manager.open({"read"})
+        writer = manager.open({"read","write"})
+        plan = manager.prepare_request(writer,"add task Review").plan
+        self.assertEqual(manager.prepare_request(reader,"add task Review").code,"permission_denied")
+        self.assertEqual(manager.execute_plan(reader,plan,approval=plan.fingerprint,request_id="request_session1").code,"permission_denied")
+        clock[0] = 5
+        with self.assertRaises(KeyError):
+            manager.execute_plan(writer,plan,approval=plan.fingerprint,request_id="request_session1")
+        self.assertIn("open_tasks=0",self.core.execute("stats").text)
+
+    def test_tool_discovery_respects_policy(self):
+        self.assertEqual(CognitiveEngine(Core(self.mem,denied={"cognitive"})).available_tools(),())
+        tools = CognitiveEngine(Core(self.mem,denied={"workflow"})).available_tools()
+        self.assertIn("tasks",tools)
+        self.assertNotIn("task-add",tools)
+
     def test_interactive_cancel_and_accept(self):
         from orion.__main__ import main
         output = StringIO()

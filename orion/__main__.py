@@ -136,8 +136,7 @@ def main(argv=None):
                 if len(request) != 2:
                     print("ask REQUEST")
                     continue
-                engine = CognitiveEngine(core)
-                outcome = engine.prepare(request[1])
+                outcome = sessions.prepare_request(sid, request[1])
                 if outcome.ok:
                     plan = outcome.plan
                     if plan.requires_approval:
@@ -146,10 +145,10 @@ def main(argv=None):
                         if confirmation != "YES":
                             print("Cancelled; nothing executed.")
                             continue
-                        outcome = engine.execute(plan, approval=plan.fingerprint,
-                                                 request_id=secrets.token_urlsafe(24))
+                        outcome = sessions.execute_plan(sid, plan, approval=plan.fingerprint,
+                                                        request_id=secrets.token_urlsafe(24))
                     else:
-                        outcome = engine.execute(plan)
+                        outcome = sessions.execute_plan(sid, plan)
                 print(printable(outcome.text))
             elif parts and parts[0].casefold() == "context-set":
                 if len(parts) != 3:

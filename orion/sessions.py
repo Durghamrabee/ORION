@@ -74,3 +74,16 @@ class SessionManager:
         with self._lock:
             session = self._get(sid)
             return self.core.restricted(session.policy).execute(raw)
+
+    def prepare_request(self, sid, text):
+        from .cognition import CognitiveEngine
+        with self._lock:
+            session = self._get(sid)
+            return CognitiveEngine(self.core.restricted(session.policy)).prepare(text)
+
+    def execute_plan(self, sid, plan, *, approval=None, request_id=None):
+        from .cognition import CognitiveEngine
+        with self._lock:
+            session = self._get(sid)
+            return CognitiveEngine(self.core.restricted(session.policy)).execute(
+                plan, approval=approval, request_id=request_id)
