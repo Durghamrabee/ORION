@@ -26,7 +26,7 @@ class _AgentLabState extends State<AgentLab> {
     'engineering-symbolic':'{"coefficients":[1,-5,6]}',
     'engineering-control':'{"wn":10,"zeta":0.7}',
     'engineering-plc':'{"seconds":35,"green_s":10,"yellow_s":3,"all_red_s":2,"enabled":true}',
-    'engineering-telemetry':'{"line":"{\"protocol\":1,\"seq\":0,\"uptime_ms\":1000,\"adc_raw\":2048}"}',
+    'engineering-telemetry':r'{"line":"{\"protocol\":1,\"seq\":0,\"uptime_ms\":1000,\"adc_raw\":2048}"}',
   };
   @override
   void dispose(){input.dispose();super.dispose();}
