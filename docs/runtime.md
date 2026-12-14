@@ -19,12 +19,11 @@ A 60-second stale heartbeat blocks further work. Explicit runtime-recover --conf
 clears expired ownership, disables services, stops queue and revokes approved jobs.
 No automatic takeover, retry or kill of arbitrary OS processes. An existing
 transaction is not preempted. A clock change or stalled process can affect stale
-detection; OS user/database and wall clock are trusted. Normal release clears only
-its own token. Backup recovery disables services and clears ownership.
+detection; OS user/database and wall clock are trusted. Normal release clears only its own unexpired token; expired ownership still requires explicit recovery. Backup recovery disables services and clears ownership.
 
 ## Process management / IPC
 The probe service runs a fixed child (current Python interpreter, orion.probe module)
-via subprocess with no shell, no input, 10-second timeout and validated JSON stdout.
+via subprocess with Python isolated mode (-I), an exact sibling script path, no shell, no input, 10-second timeout and validated JSON stdout.
 The child has no database or network access in its code; it is not an OS sandbox.
 Only the trusted installed/source-tree package is intended. It tests IPC and then
 the supervisor checks SQLite integrity. Failure blocks queue admission that tick.

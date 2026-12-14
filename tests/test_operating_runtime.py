@@ -64,6 +64,18 @@ class OperatingRuntimeTests(unittest.TestCase):
         b.release()
         self.assertEqual(self.core.execute("tasks").text,"(empty)")
 
+    def test_expired_release_requires_recovery(self):
+        self.ready()
+        a=Supervisor(self.core)
+        self.assertTrue(a.acquire().ok)
+        self.now+=timedelta(seconds=60)
+        self.assertEqual(a.tick().code,"ownership_lost")
+        a.release()
+        self.assertIn("runtime=stale",self.core.execute("runtime-status").text)
+        self.assertEqual(Supervisor(self.core).acquire().code,"busy")
+        self.assertTrue(self.core.execute("runtime-recover --confirm").ok)
+        self.assertIn("pending=1",self.core.execute("queue-status").text)
+
     def test_probe_failure_blocks_queue(self):
         self.ready()
         self.core.execute("service-set probe on")

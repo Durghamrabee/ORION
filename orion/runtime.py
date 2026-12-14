@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime, timedelta
+from pathlib import Path
 from .contracts import Result, failure
 from .events import Event
 from .scheduler import utc_stamp
@@ -39,9 +40,9 @@ def service_names(store):
 def probe_process():
     """Fixed invocation, no shell, bounded lifetime. Child output is fixed by our code."""
     try:
-        # -I ignores user PYTHONPATH, but source-tree execution needs the installed package.
-        # Use the trusted current package/module and interpreter as the local trust boundary.
-        result=subprocess.run([sys.executable,"-m","orion.probe"],stdin=subprocess.DEVNULL,
+        # Run the exact sibling script, not a module resolved via user PYTHONPATH.
+        script=Path(__file__).resolve().with_name("probe.py")
+        result=subprocess.run([sys.executable,"-I",str(script)],stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,timeout=10,check=False)
         if result.returncode or len(result.stdout)>1024:
             return False
@@ -182,6 +183,10 @@ class Supervisor:
             return
         try:
             with self.core.memory.transaction() as store:
+                row=runtime_row(store)
+                # Expired ownership is a crash/fault state, not a normal release.
+                if not row or row[0]!=self.token or stale(row,self.core.clock()):
+                    return
                 changed=store.db.execute("UPDATE runtime_state SET owner='',pid=0,heartbeat='' WHERE id=1 AND owner=?",(self.token,)).rowcount
                 if changed:
                     store.audit("runtime-stop","ok")
