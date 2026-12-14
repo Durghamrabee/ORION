@@ -7,6 +7,7 @@ from orion.cognition import READ_TOOLS, WRITE_TOOLS
 from orion.risk import classify, SENSITIVE_READS
 from orion.engineering.plc import Timing, state_at
 from orion.engineering.calculations import calculate
+from orion.engineering.engines.plc import simulate as block_simulate
 
 
 def b(value):
@@ -40,6 +41,43 @@ def main():
     for bw in (1,1000,1000000):
         actual=int(calculate("nyquist",{"bandwidth_hz":bw})["outputs"]["nyquist_minimum_hz"])
         lines.append(f"example : nyquist {bw} = {actual} := by decide")
+    # General reset-dominant latch: exhaust all previous/set/reset combinations.
+    model={"inputs":["set","reset"],"blocks":[{"id":"Q","op":"SR","args":["set","reset"]}],
+           "outputs":["Q"],"interlocks":[]}
+    for previous,enabled,reset in product((False,True),repeat=3):
+        trace=block_simulate(model,[{"set":previous,"reset":False},
+                             {"set":enabled,"reset":reset}],100)["trace"]
+        actual=trace[-1]["outputs"]["Q"]
+        lines.append(f"example : resetLatch {b(previous)} {b(enabled)} {b(reset)} = {b(actual)} := by decide")
+    model={"inputs":["signal"],"blocks":[{"id":"Q","op":"RISING","args":["signal"]}],
+           "outputs":["Q"],"interlocks":[]}
+    for previous,current in product((False,True),repeat=2):
+        actual=block_simulate(model,[{"signal":previous},{"signal":current}],100)["trace"][-1]["outputs"]["Q"]
+        lines.append(f"example : risingEdge {b(previous)} {b(current)} = {b(actual)} := by decide")
+    # Timer and counter model output comparisons over varied presets/scan patterns.
+    for preset in (1,100,250,60000):
+        model={"inputs":["signal"],"blocks":[{"id":"Q","op":"TON","args":["signal"],"preset":preset}],
+               "outputs":["Q"],"interlocks":[]}
+        for scan in (1,100,1000):
+            for bits in product((False,True),repeat=3):
+                actual=block_simulate(model,[{"signal":v} for v in bits],scan)["trace"][-1]["outputs"]["Q"]
+                expr="0"
+                for bit in bits:
+                    expr=f"(timerNext {expr} {scan} {preset} {b(bit)})"
+                lines.append(f"example : decide ({expr} ≥ {preset}) = {b(actual)} := by decide")
+    for preset in (1,2,3):
+        model={"inputs":["signal","reset"],"blocks":[{"id":"Q","op":"CTU","args":["signal","reset"],"preset":preset}],
+               "outputs":["Q"],"interlocks":[]}
+        for bits in product((False,True),repeat=3):
+            for reset in (False,True):
+                scans=[{"signal":bit,"reset":reset and i==2} for i,bit in enumerate(bits)]
+                actual=block_simulate(model,scans,10)["trace"][-1]["outputs"]["Q"]
+                expr="0"
+                previous=False
+                for state in scans:
+                    expr=f"(counterNext {expr} {preset} {b(previous)} {b(state['signal'])} {b(state['reset'])})"
+                    previous=state["signal"]
+                lines.append(f"example : decide ({expr} ≥ {preset}) = {b(actual)} := by decide")
     Path(sys.argv[1]).write_text("\n".join(lines)+"\n",encoding="utf-8")
     print(f"Generated {len(lines)-2} Lean conformance obligations.")
 
