@@ -81,3 +81,5 @@ Back up the database before upgrades. Do not store passwords in ordinary notes.
 [Changelog](docs/04-releases/CHANGELOG.md) · [Acceptance checklist](docs/04-releases/RELEASE_CHECKLIST.md)
 
 [Mission staging and review](docs/02-architecture/missions.md): prepare, rehearse, stage, review, approve and run one local job explicitly.
+
+[Engineering & AI Lab](lab/README.md) — separate development area for local model profiles, deterministic engineering tools and model sanity checks.

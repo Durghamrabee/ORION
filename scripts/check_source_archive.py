@@ -18,6 +18,7 @@ def main():
         ("scripts", ("*.py", "*.cmd", "*.md")),
         ("installer", ("*.iss", "*.ps1", "*.py", "*.md")),
         ("orion", ("*.py", "README.md")),
+        ("lab", ("*.py", "*.md", "*.ps1")),
         ("flutter_app/lib", ("*.dart",)),
         ("flutter_app/test", ("*.dart",)),
         (".github/workflows", ("*.yml",)),

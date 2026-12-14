@@ -45,6 +45,9 @@ def dispatch(core,raw,*,interaction=None):
         from .missions import METHODS as MISSION_METHODS, dispatch_mission
         if method in MISSION_METHODS:
             return dispatch_mission(core,data,decode_plan)
+        from .agents.rpc import METHODS as LAB_METHODS, dispatch_lab
+        if method in LAB_METHODS:
+            return dispatch_lab(core,data)
         if method=="system-metrics" and set(data)=={"protocol","method"}:
             return {"protocol":1,**asdict(core.execute("system-metrics"))}
         if method in {"runtime-status","telemetry"} and set(data)=={"protocol","method"}:

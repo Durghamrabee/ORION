@@ -1,5 +1,10 @@
 # Changelog
 
+## ORION Engineering & AI Lab (RC1)
+- Add three explicit localhost-only advisory model profiles, five deterministic SI formulas and a non-executing Python AST checker.
+- Add isolated Flutter lab dialog, policy gate, unit/widget tests and opt-in model sanity benchmark.
+- Add model download script and engineering workstream roadmap; no model downloads, external simulation or device control in CI.
+
 ## ORION Missions phase 2 (RC1)
 - Repair duplicated Dart source in Intelligence settings.
 - Add deterministic plan critic, pending mission staging and explicit queue controls in Flutter.

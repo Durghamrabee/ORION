@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'core_client.dart';
+import 'agent_lab.dart';
 
 const bg=Color(0xff071019), panel=Color(0xff101e2b), cyan=Color(0xff67e8f9), muted=Color(0xff9aafbf);
 
@@ -295,6 +296,7 @@ class _CommandCenterState extends State<CommandCenter>{
     action(Icons.psychology_outlined,'Intelligence',disabled||pending!=null?null:modelSettings),
     action(Icons.security,'Security',disabled?null:securityCatalog),
     action(Icons.account_tree_outlined,'Missions',disabled?null:missionCenter),
+    action(Icons.science,'Engineering & AI Lab',disabled?null:()=>showDialog<void>(context:context,builder:(context)=>AgentLab(client:client))),
     const Divider(),
     action(Icons.description_outlined,'Notepad',disabled||!client.full?null:()=>localAction('desktop-launch','Open Notepad',{'name':'notepad'})),
     action(Icons.calculate_outlined,'Calculator',disabled||!client.full?null:()=>localAction('desktop-launch','Open Calculator',{'name':'calculator'})),
