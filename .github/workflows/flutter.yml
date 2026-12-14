@@ -58,8 +58,8 @@ jobs:
         shell: pwsh
         run: |
           $release = 'flutter_app/build/windows/x64/runner/Release'
-          Copy-Item scripts/Launch-ORION.cmd $release
-          Copy-Item docs/FLUTTER.md $release
+          Copy-Item scripts/windows/Launch-ORION.cmd $release
+          Copy-Item docs/01-getting-started/FLUTTER.md $release
       - uses: actions/upload-artifact@v4
         with:
           name: ORION-Flutter-Windows

@@ -4,3 +4,5 @@ include *.cmd
 recursive-include docs *.md
 recursive-include tests *.py
 recursive-include benchmarks *.py
+recursive-include scripts *.cmd *.md
+include tests/README.md

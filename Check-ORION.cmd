@@ -1,12 +1,4 @@
 @echo off
-setlocal
-cd /d "%~dp0"
-if not exist ".venv\Scripts\python.exe" (
-  echo Run Setup-ORION.cmd first.
-  pause
-  exit /b 1
-)
-".venv\Scripts\python.exe" -m orion.doctor %*
-set "rc=%errorlevel%"
-pause
-exit /b %rc%
+rem Compatibility entry point; implementation lives in scripts\windows.
+call "%~dp0scripts\windows\Check-ORION.cmd" %*
+exit /b %errorlevel%

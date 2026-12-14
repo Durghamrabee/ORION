@@ -1,0 +1,30 @@
+# Documentation index
+
+Read in order. The architecture and command reference include historical milestone notes.
+
+## 01 — Getting started
+- [Arabic installation guide](01-getting-started/START_AR.md)
+- [Flutter desktop installation and distribution](01-getting-started/FLUTTER.md)
+- [Tk fallback, voice and vision](01-getting-started/interface.md)
+
+## 02 — Architecture
+- [Architecture and trust boundary](02-architecture/architecture.md)
+- [Cognitive planner](02-architecture/cognition.md)
+- [Strategic layer](02-architecture/strategy.md)
+- [Executive layer](02-architecture/executive.md)
+- [Autonomous execution](02-architecture/autonomy.md)
+- [Timed queue and JSON protocol](02-architecture/expansion.md)
+- [Operating runtime](02-architecture/runtime.md)
+- [System integration](02-architecture/system.md)
+
+## 03 — Development
+- [Module map](03-development/MODULE_MAP.md)
+- [Command reference and milestone history](03-development/command-reference.md)
+- [Engineering review 0.1.8](03-development/REVIEW_0.1.8.md)
+- [Test suite map](../tests/README.md)
+
+## 04 — Releases
+- [Changelog](04-releases/CHANGELOG.md)
+- [Release acceptance checklist](04-releases/RELEASE_CHECKLIST.md)
+- [Verified Windows build](https://github.com/Durghamrabee/ORION/actions/runs/49246483243)
+- [Verified Python packages](https://github.com/Durghamrabee/ORION/actions/runs/49246483237)

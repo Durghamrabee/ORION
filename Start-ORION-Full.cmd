@@ -1,5 +1,4 @@
 @echo off
-setlocal
-cd /d "%~dp0"
-call "%~dp0Start-ORION.cmd" --desktop --voice --vision %*
+rem Compatibility entry point; implementation lives in scripts\windows.
+call "%~dp0scripts\windows\Start-ORION-Full.cmd" %*
 exit /b %errorlevel%

@@ -151,7 +151,7 @@ signals and rollback-only workflow rehearsal are integrated with existing policy
 
 ## Bounded autonomy
 See [autonomy](autonomy.md) for schema v7 and the explicit-approval,
-transactional local execution queue. See [engineering review](REVIEW_0.1.8.md).
+transactional local execution queue. See [engineering review](../03-development/REVIEW_0.1.8.md).
 Stop is a software admission gate, not physical safety hardware.
 
 ## Timed integration
@@ -164,7 +164,7 @@ Schema v9 adds service flags, fenced supervisor ownership, telemetry counters an
 See [system integration](system.md). Read-only commands require explicit --system and local policy; file access additionally requires a selected workspace. No new schema, external network requests or model/queue system tools. Hardware status is simulated only.
 
 ## Desktop interaction
-Tk front end uses CognitiveEngine and exact-plan approval. Local Interaction is separate from model/workflow/queue tools, with explicit flags and independent policy. See [desktop interface](interface.md). Schema v9 unchanged.
+Tk front end uses CognitiveEngine and exact-plan approval. Local Interaction is separate from model/workflow/queue tools, with explicit flags and independent policy. See [desktop interface](../01-getting-started/interface.md). Schema v9 unchanged.
 
 ## First release candidate
-Scope freeze, dependency doctor, Windows launchers, and distribution verification. See [release checklist](RELEASE_CHECKLIST.md). Native device acceptance remains pending.
+Scope freeze, dependency doctor, Windows launchers, and distribution verification. See [release checklist](../04-releases/RELEASE_CHECKLIST.md). Native device acceptance remains pending.
