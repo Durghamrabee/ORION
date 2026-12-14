@@ -185,3 +185,57 @@ end Orion
 #print axioms Orion.rollback_preserves_state
 #print axioms Orion.phase_interlock
 #print axioms Orion.model_never_executes
+
+
+namespace Orion
+
+-- General PLC Boolean block semantics, independent of any application.
+def resetLatch (previous set reset : Bool) : Bool :=
+  (previous || set) && !reset
+
+def risingEdge (previous current : Bool) : Bool := current && !previous
+
+def timerNext (previous scan preset : Nat) (enabled : Bool) : Nat :=
+  if enabled then min (previous + scan) preset else 0
+
+def counterNext (previous preset : Nat) (oldInput input reset : Bool) : Nat :=
+  if reset then 0 else min (previous + if risingEdge oldInput input then 1 else 0) preset
+
+theorem latch_reset_dominates (previous set : Bool) :
+    resetLatch previous set true = false := by
+  cases previous <;> cases set <;> decide
+
+theorem latch_holds_without_commands (previous : Bool) :
+    resetLatch previous false false = previous := by
+  cases previous <;> decide
+
+theorem latch_sets_without_reset (previous : Bool) :
+    resetLatch previous true false = true := by
+  cases previous <;> decide
+
+theorem rising_requires_current (previous : Bool) :
+    risingEdge previous false = false := by
+  cases previous <;> decide
+
+theorem no_repeated_edge (current : Bool) :
+    risingEdge current current = false := by
+  cases current <;> decide
+
+theorem timer_reset (previous scan preset : Nat) :
+    timerNext previous scan preset false = 0 := rfl
+
+theorem counter_reset_dominates (previous preset : Nat) (oldInput input : Bool) :
+    counterNext previous preset oldInput input true = 0 := rfl
+
+theorem and_commutative (a b : Bool) : (a && b) = (b && a) := by
+  cases a <;> cases b <;> decide
+
+theorem de_morgan (a b : Bool) : (!(a && b)) = ((!a) || (!b)) := by
+  cases a <;> cases b <;> decide
+
+end Orion
+
+#print axioms Orion.latch_reset_dominates
+#print axioms Orion.timer_reset
+#print axioms Orion.counter_reset_dominates
+#print axioms Orion.de_morgan
