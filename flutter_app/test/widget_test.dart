@@ -14,7 +14,8 @@ class FakeCore implements CoreClient{
   @override
   Future<Map<String,dynamic>> call(String method,[Map<String,dynamic> fields=const {}])async{
     calls.add(method);
-    if(method=='prepare')return {'ok':true,'code':'planned','plan':plan};
+    if(method=='prepare')return {'ok':true,'code':'planned','plan':plan,'route':'rules','risk':{'level':'ask'}};
+    if(method=='risk-catalog')return {'ok':true,'code':'ok','tools':[{'tool':'task-add','risk':'ask'}]};
     if(method=='simulate')return {'ok':true,'code':'simulated','text':'Rolled back'};
     if(method=='execute'){
       expect(fields['plan'],plan);
@@ -37,6 +38,7 @@ void main(){
     await tester.tap(find.text('Send'));
     await tester.pump();await tester.pump(const Duration(milliseconds:200));
     expect(fake.calls,['prepare']);
+    expect(find.text('Route: rules · Risk: ASK'),findsOneWidget);
     await tester.tap(find.text('Simulate'));
     await tester.pump();await tester.pump(const Duration(milliseconds:200));
     expect(fake.calls,['prepare','simulate']);

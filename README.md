@@ -71,8 +71,9 @@ python -m benchmarks.cognitive_benchmark
 
 ## 05 · Boundaries
 
-No mandatory paid API. Local rules mode is the default; Ollama/OpenAI integrations
-are optional and configured separately. Voice models and Tesseract are not bundled.
+No mandatory paid API. Local rules mode is the default. Flutter Intelligence
+settings can opt into local Ollama for unmatched requests; OpenAI remains an
+optional CLI/Tk integration. See [Intelligence architecture](docs/02-architecture/intelligence.md). Voice models and Tesseract are not bundled.
 No remote mobile connection, always-listening mode, or physical PLC/ESP32 control.
 The local OS account is the trust boundary; ordinary SQLite data is not encrypted.
 Back up the database before upgrades. Do not store passwords in ordinary notes.

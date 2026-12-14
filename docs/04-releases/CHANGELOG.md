@@ -1,5 +1,11 @@
 # Changelog
 
+## ORION Intelligence phase 1 (RC1)
+- Add local-first supervisor and per-request Ollama fallback to Flutter.
+- Add policy-aware cognitive risk catalog and plan risk/route metadata.
+- Preserve exact approvals, simulation, schema and existing device consent gates.
+- Add mocked model failure, denied tools and approval regression tests.
+
 ## 1.0.0 RC1 — Windows installer candidate
 - Add private per-user Inno Setup packaging with embedded Python and app-local MSVC libraries.
 - Flutter detects bundled runtime and supports explicit full-mode shortcut.

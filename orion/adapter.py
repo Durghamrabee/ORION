@@ -4,6 +4,8 @@ from dataclasses import asdict
 from .cognition import CognitiveEngine, Plan, Step, MAX_STEPS
 from .gateway import unique
 from .reflection import reflect
+from .brain import RoutedPlanner
+from .risk import catalog, review_plan
 
 MAX_REQUEST=65536
 
@@ -46,14 +48,29 @@ def dispatch(core,raw,*,interaction=None):
             return {"protocol":1,**asdict(core.execute(method))}
         if method=="tools" and set(data)=={"protocol","method"}:
             return {"protocol":1,"ok":True,"code":"ok","tools":list(engine.available_tools())}
-        if method=="prepare" and set(data)=={"protocol","method","text"}:
+        if method=="risk-catalog" and set(data)=={"protocol","method"}:
+            return {"protocol":1,"ok":True,"code":"ok","tools":catalog(engine)}
+        route=None
+        if method=="prepare" and set(data) in ({"protocol","method","text"},
+                                                {"protocol","method","text","local_model"}):
+            # Explicit per-request opt-in, only fixed loopback Ollama. No cloud.
+            if "local_model" in data and data["local_model"] is None:
+                raise ValueError("Invalid local model name")
+            planner=RoutedPlanner(core,data.get("local_model"))
+            engine=CognitiveEngine(core,planner)
             outcome=engine.prepare(data["text"])
+            route=planner.route
         elif method=="simulate" and set(data)=={"protocol","method","plan"}:
             outcome=engine.simulate(decode_plan(data["plan"]))
         elif method=="execute" and set(data)<={"protocol","method","plan","approval","request_id"} and "plan" in data:
             outcome=engine.execute(decode_plan(data["plan"]),approval=data.get("approval"),request_id=data.get("request_id"))
         else:
             raise ValueError("Unsupported method or fields")
-        return {"protocol":1,**asdict(outcome),"review":asdict(reflect(outcome))}
+        result={"protocol":1,**asdict(outcome),"review":asdict(reflect(outcome))}
+        if route is not None:
+            result["route"]=route
+        if outcome.plan is not None:
+            result["risk"]=review_plan(engine,outcome.plan)
+        return result
     except (ValueError,TypeError,RecursionError,OverflowError):
         return response("invalid","Invalid local protocol request.")
