@@ -1,5 +1,7 @@
 """Local CLI; single-command JSON mode for future adapters."""
 import argparse
+import getpass
+import warnings
 import json
 import sqlite3
 import time
@@ -95,7 +97,20 @@ def main(argv=None):
                 sessions.close(sid)
                 return 0
             parts = raw.strip().split(maxsplit=2)
-            if parts and parts[0].casefold() == "context-set":
+            if parts and parts[0].casefold() in {"vault-put", "خزن-مشفر"} and len(parts) == 2:
+                if not core.allowed("vault-put") or core.vault is None:
+                    print("Vault unavailable or permission denied.")
+                    continue
+                # Fail closed if the terminal cannot disable echo.
+                try:
+                    with warnings.catch_warnings():
+                        warnings.simplefilter("error", getpass.GetPassWarning)
+                        value = getpass.getpass("Encrypted value: ")
+                except getpass.GetPassWarning:
+                    print("Cannot hide input; use a trusted interactive terminal.")
+                    continue
+                print(printable(sessions.execute(sid, "vault-put " + parts[1] + " " + value).text))
+            elif parts and parts[0].casefold() == "context-set":
                 if len(parts) != 3:
                     print("context-set KEY VALUE")
                 else:

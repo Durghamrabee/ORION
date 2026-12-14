@@ -127,3 +127,5 @@ Diagnostics check registered handlers and database integrity, with disk/CPU-coun
 and process CPU-time snapshots. These are not continuous monitoring or CPU/RAM
 utilization. Benchmark runs are opt-in; concurrent replay regression tests do not
 establish production-scale load limits.
+
+Interactive vault input supports a masked terminal prompt; direct adapter calls still carry plaintext in process memory.

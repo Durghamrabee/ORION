@@ -1,4 +1,8 @@
 import importlib.util
+import json
+import os
+import subprocess
+import sys
 import sqlite3
 import tempfile
 import unittest
@@ -115,6 +119,45 @@ class RuntimeTests(unittest.TestCase):
         self.core.execute("forget x --confirm")
         self.assertEqual(self.core.execute("tag-find engineering").text,"(empty)")
         self.assertFalse(self.core.execute("tag-add x engineering").ok)
+
+    def test_cli_workflow_replay(self):
+        path = self.root / "workflow.json"
+        path.write_text(json.dumps(["task-add CLI"]),encoding="utf-8")
+        command = [sys.executable,"-m","orion","--db",str(self.mem.path),
+                   "--workflow",str(path),"--request-id","request_cli_00001","--json"]
+        results = [subprocess.run(command,capture_output=True,text=True,encoding="utf-8",
+                    env={**os.environ,"PYTHONUTF8":"1"},timeout=20) for _ in range(2)]
+        self.assertEqual([r.returncode for r in results],[0,0])
+        self.assertEqual([json.loads(r.stdout)["code"] for r in results],["ok","replayed"])
+        self.assertIn("open_tasks=1",self.core.execute("stats").text)
+
+    def test_cli_context_and_exit(self):
+        result = subprocess.run([sys.executable,"-m","orion","--db",str(self.mem.path)],
+                  input="context-set project ORION\ncontext-read\nexit\n",capture_output=True,
+                  text=True,encoding="utf-8",env={**os.environ,"PYTHONUTF8":"1"},timeout=20)
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertIn('"project": "ORION"',result.stdout)
+        self.assertIsNone(self.mem.get("project"))
+
+    def test_context_control_rejected(self):
+        manager = SessionManager(self.core)
+        sid = manager.open({"read","write"})
+        with self.assertRaises(ValueError):
+            manager.set_context(sid,"x","a\x00b")
+
+    @unittest.skipUnless(importlib.util.find_spec("cryptography"),"optional vault dependency")
+    def test_masked_vault_input(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+        from orion.__main__ import main
+        key = self.root / "mask.key"
+        generate_key(key)
+        output = StringIO()
+        with redirect_stdout(output), patch("builtins.input",side_effect=["vault-put x","exit"]), patch("orion.__main__.getpass.getpass",return_value="hidden_value"):
+            self.assertEqual(main(["--db",str(self.mem.path),"--vault-key-file",str(key)]),0)
+        self.assertNotIn("hidden_value",output.getvalue())
+        self.assertEqual(Core(self.mem,vault=Vault.from_file(key)).execute("vault-get x").text,"hidden_value")
 
     def test_resources_and_diagnose(self):
         self.assertIn("disk_free_bytes=",self.core.execute("resources").text)

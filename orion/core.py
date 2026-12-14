@@ -135,13 +135,15 @@ class Core:
 
     def execute_workflow(self, commands, request_id=None):
         """Commit all steps and optional receipt together, or none."""
+        if not isinstance(commands, (list, tuple)):
+            return failure("Invalid workflow or request ID.")
+        commands = tuple(commands)
         try:
             digest = validate_workflow(commands, request_id)
         except ValueError:
             return failure("Invalid workflow or request ID.")
         if "workflow" in self.policy.denied:
             return failure("Permission denied.", "permission_denied")
-        commands = tuple(commands)
         # Re-check policy before any cached receipt lookup; no read or delete steps.
         for raw in commands:
             parts = raw.strip().split(maxsplit=1)

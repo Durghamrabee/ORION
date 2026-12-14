@@ -170,12 +170,12 @@ python -m orion.vault ~/.orion/vault.key
 python -m orion --vault-key-file ~/.orion/vault.key
 ```
 
-In the interactive prompt: `vault-put NAME VALUE`, `vault-get NAME`,
+In the interactive prompt: `vault-put NAME` (masked value prompt), `vault-get NAME`,
 `vault-delete NAME --confirm`. Create the parent directory first if needed.
 Keep the key separate from database backups; losing it makes encrypted values unrecoverable.
 Names, ordinary notes/tasks/reminders and audit metadata are NOT encrypted. Do not type
 secrets in shell arguments or workflow files. OS-level filesystem protection is still required.
-Use a trusted terminal; interactive input is visible. The vault is optional; no custom crypto.
+Use a trusted terminal. The masked prompt fails closed when echo cannot be disabled. The alternate inline form vault-put NAME VALUE is visible and is intended only for trusted adapters. The vault is optional; no custom crypto.
 
 ### Performance
 

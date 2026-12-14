@@ -1,6 +1,7 @@
 """Bounded ephemeral sessions for trusted local adapters; not authentication."""
 import secrets
 import time
+import unicodedata
 from dataclasses import dataclass, field
 from threading import RLock
 
@@ -55,6 +56,8 @@ class SessionManager:
                 raise PermissionError("Context write denied")
             if not isinstance(key, str) or not 1 <= len(key) <= 64 or not isinstance(value, str) or len(value) > 1024:
                 raise ValueError("Invalid context")
+            if any(unicodedata.category(c) in {"Cc","Cs"} for c in key + value):
+                raise ValueError("Invalid context characters")
             if key not in session.context and len(session.context) >= 32:
                 raise ValueError("Context capacity reached")
             session.context[key] = value
