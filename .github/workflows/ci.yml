@@ -26,3 +26,46 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y xvfb xauth
           xvfb-run -a env ORION_GUI_SMOKE=1 python -m unittest discover -s tests -p test_interface.py -v
+  package:
+    needs: tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install build
+      - run: python -m build
+      - name: Verify fresh wheel install
+        shell: pwsh
+        run: |
+          python -m venv "$env:RUNNER_TEMP\orion-wheel"
+          $py = "$env:RUNNER_TEMP\orion-wheel\Scripts\python.exe"
+          $wheel = (Get-ChildItem dist/*.whl | Select-Object -First 1).FullName
+          & $py -m pip install "$wheel"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Push-Location $env:RUNNER_TEMP
+          try {
+            & $py -m orion --version
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & $py -m orion --db "$env:RUNNER_TEMP\orion-package-smoke.sqlite3" --command health
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & $py -m orion.doctor --json
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally { Pop-Location }
+      - name: Check optional desktop and voice packages
+        shell: pwsh
+        run: |
+          $py = "$env:RUNNER_TEMP\orion-wheel\Scripts\python.exe"
+          $wheel = (Get-ChildItem dist/*.whl | Select-Object -First 1).FullName
+          & $py -m pip install "$wheel[system,vision,vault,voice]"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $py -m pip check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $py -c "import vosk,sounddevice,pyttsx3,PIL,psutil,cryptography,pytesseract"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ORION-1.0.0rc1-python-packages
+          path: dist/*
+          if-no-files-found: error

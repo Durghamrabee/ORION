@@ -4,7 +4,8 @@ import secrets
 import threading
 from . import __version__
 from .cognition import CognitiveEngine, describe
-from .interaction import Interaction, WINDOWS_APPS
+from .interaction import Interaction
+from .doctor import report
 
 BG="#080f19"
 PANEL="#101e2c"
@@ -45,7 +46,7 @@ class Window:
         self.busy=False
         self.pending=None
         self.screen=None
-        self.photo=None
+        self.preview_window=None
         self.last_response=""
         self.buttons=[]
         root.title("ORION / Ω — Personal Assistant")
@@ -79,6 +80,8 @@ class Window:
                     enabled=core.allowed("system-metrics"))
         self.button(side,"Tasks",lambda:self.request("show tasks"))
         self.button(side,"Daily briefing",lambda:self.request("ملخص اليوم"))
+        self.button(side,"Memory search",self.search_memory,enabled=core.allowed("search"))
+        self.button(side,"Readiness check",self.readiness)
         self.button(side,"Open Notepad",lambda:self.launch("notepad"),enabled=self.interaction.allowed("desktop","write"))
         self.button(side,"Open Calculator",lambda:self.launch("calculator"),enabled=self.interaction.allowed("desktop","write"))
         main=tk.Frame(body,bg=PANEL,padx=16,pady=12)
@@ -91,10 +94,12 @@ class Window:
         entry=tk.Entry(main,textvariable=self.input,bg=BG,fg=FG,insertbackground=FG,font=("Segoe UI",13),relief="flat")
         entry.pack(fill="x",ipady=9)
         entry.bind("<Return>",lambda event:self.request())
+        entry.focus_set()
         bar=tk.Frame(main,bg=PANEL)
         bar.pack(fill="x",pady=8)
         self.button(bar,"Send",self.request,side="left")
         self.button(bar,"Mic · 5s",self.listen,side="left",enabled=self.interaction.allowed("voice"))
+        self.button(bar,"Voice model",self.choose_model,side="left",enabled=self.interaction.allowed("voice"))
         self.button(bar,"Speak",self.speak,side="left",enabled=self.interaction.allowed("voice"))
         self.button(bar,"Screen",self.capture,side="left",enabled=self.interaction.allowed("vision"))
         self.button(bar,"Clear",self.clear,side="left")
@@ -124,10 +129,13 @@ class Window:
 
     def append(self,who,text):
         self.log.configure(state="normal")
-        self.log.insert("end",who+"\n"+text+"\n\n")
+        self.log.insert("end",who+"\n"+text[:32768]+"\n\n")
         # Bound in-memory visible transcript; no transcript file.
         if int(self.log.index("end-1c").split(".")[0])>800:
             self.log.delete("1.0","201.0")
+        count=int(self.log.count("1.0","end-1c","chars")[0]) if self.log.compare("end-1c",">","1.0") else 0
+        if count>131072:
+            self.log.delete("1.0",f"1.0+{count-98304}c")
         self.log.see("end")
         self.log.configure(state="disabled")
 
@@ -152,7 +160,7 @@ class Window:
             pass
         else:
             self.busy=False
-            self.status.set("READY")
+            self.status.set("AWAITING APPROVAL" if self.pending is not None else "READY")
             if error:
                 self.append("ORION",error)
             else:
@@ -208,6 +216,30 @@ class Window:
         self.metric.set(result.text if result.ok else result.code)
         self.append("SYSTEM",result.text)
 
+    def readiness(self):
+        self.run(lambda:report(self.interaction.speech_model),
+                 lambda value:self.append("READINESS","\n".join(
+                     f"{name}: {'available' if ok else 'missing / not configured'}"
+                     for name,ok in value["checks"].items())+
+                     "\nNative device tests still required."))
+
+    def search_memory(self):
+        from tkinter import simpledialog
+        query=simpledialog.askstring("Memory search","Search notes for:",parent=self.root)
+        if query and query.strip():
+            self.request("search for "+query.strip())
+
+    def choose_model(self):
+        from tkinter import filedialog
+        folder=filedialog.askdirectory(title="Select extracted local Vosk model",parent=self.root)
+        if folder:
+            try:
+                self.interaction.select_model(folder)
+            except ValueError as exc:
+                self.messagebox.showerror("Voice model",str(exc))
+            else:
+                self.append("VOICE","Local model folder selected. Try Mic.")
+
     def launch(self,name):
         if self.messagebox.askyesno("Desktop action","Open Windows "+name+"?"):
             self.run(lambda:self.interaction.launch(name,confirmed=True),lambda text:self.append("DESKTOP",text))
@@ -242,6 +274,7 @@ class Window:
             self.screen.close()
         self.screen,summary=value
         top=self.tk.Toplevel(self.root)
+        self.preview_window=top
         top.title("ORION · Local screen preview")
         top.configure(bg=BG)
         preview=self.screen.copy()
@@ -271,6 +304,7 @@ class Window:
             if self.screen is not None:
                 self.screen.close()
                 self.screen=None
+            self.preview_window=None
             top.destroy()
         top.protocol("WM_DELETE_WINDOW",close_preview)
 
@@ -279,6 +313,13 @@ class Window:
             return
         self.pending=None
         self.last_response=""
+        if self.screen is not None:
+            self.screen.close()
+            self.screen=None
+        if self.preview_window is not None:
+            self.preview_window.destroy()
+            self.preview_window=None
+        self.status.set("READY")
         self.log.configure(state="normal")
         self.log.delete("1.0","end")
         self.log.configure(state="disabled")

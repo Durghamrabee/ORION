@@ -21,6 +21,14 @@ class Interaction:
         self.flags={"desktop":desktop is True,"voice":voice is True,"vision":vision is True}
         self.speech_model=Path(speech_model).expanduser().resolve() if speech_model else None
 
+    def select_model(self,path):
+        self.require("voice")
+        from .doctor import model_ready
+        folder=Path(path).expanduser().resolve()
+        if not model_ready(folder):
+            raise InteractionError("Select an extracted Vosk model containing am/final.mdl and conf.")
+        self.speech_model=folder
+
     def allowed(self, feature, permission="read"):
         return self.flags.get(feature,False) and self.core.policy.allows(feature,permission)
 

@@ -127,6 +127,26 @@ class InterfaceTests(unittest.TestCase):
         window=Window(root,self.core)
         root.update_idletasks()
         self.assertIn("ORION",root.title())
+        # Exercise actual GUI workflow on the virtual display, not only construction.
+        import time
+        def wait():
+            deadline=time.monotonic()+5
+            while window.busy and time.monotonic()<deadline:
+                root.update()
+                time.sleep(0.01)
+            self.assertFalse(window.busy)
+        window.request("add task GUI release")
+        wait()
+        self.assertIsNotNone(window.pending)
+        window.simulate()
+        wait()
+        self.assertNotIn("GUI release",self.core.execute("tasks").text)
+        with patch.object(window.messagebox,"askyesno",return_value=True):
+            window.approve()
+            wait()
+        self.assertIsNone(window.pending)
+        self.assertIn("GUI release",self.core.execute("tasks").text)
+        window.clear()
         window.close()
 
 

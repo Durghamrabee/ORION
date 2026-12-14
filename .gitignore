@@ -19,3 +19,5 @@ config.local.json
 
 *.key
 *.local.json
+
+models/

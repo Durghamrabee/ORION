@@ -1,9 +1,18 @@
 # ORION / Ω — Personal Intelligence System
 
-Version 0.2.2 | Local-first | Private project
+Version 1.0.0rc1 | Local-first | Private project
 
-ORION Core is the first engineering milestone toward a personal assistant.
-This release is a deterministic command-line assistant, not a conversational AI yet.
+First release candidate: local desktop assistant with a deterministic cognitive
+core, optional model planning, voice and screen adapters. Native hardware
+acceptance is pending. See [Arabic first-run guide](docs/START_AR.md) and
+[release checklist](docs/RELEASE_CHECKLIST.md).
+
+### Quick start on Windows
+Double-click Setup-ORION.cmd, then Start-ORION.cmd. Start-ORION-Full.cmd
+enables the optional interaction features, each requiring explicit action.
+Check-ORION.cmd reports dependency readiness. Voice models and Tesseract
+must be installed separately; setup does not require administrator access.
+
 
 ## Start on Android (Termux)
 

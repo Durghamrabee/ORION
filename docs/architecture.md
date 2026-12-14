@@ -1,8 +1,7 @@
-# ORION v0.2.2 — Engineering design
+# ORION v1.0.0rc1 — Engineering design
 
 ## Scope
-A deterministic, offline CLI foundation; not an LLM, voice assistant, or autonomous agent yet.
-Python 3.10+ standard library only at runtime.
+The original deterministic CLI foundation is extended with a desktop interface, optional model planner, approved local queue, and optional voice/screen adapters. Core runtime is standard-library only; optional features require additional packages.
 
 ## Architecture
 ```mermaid
@@ -166,3 +165,6 @@ See [system integration](system.md). Read-only commands require explicit --syste
 
 ## Desktop interaction
 Tk front end uses CognitiveEngine and exact-plan approval. Local Interaction is separate from model/workflow/queue tools, with explicit flags and independent policy. See [desktop interface](interface.md). Schema v9 unchanged.
+
+## First release candidate
+Scope freeze, dependency doctor, Windows launchers, and distribution verification. See [release checklist](RELEASE_CHECKLIST.md). Native device acceptance remains pending.

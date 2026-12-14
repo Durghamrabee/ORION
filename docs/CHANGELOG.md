@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0rc1 — First personal desktop release candidate
+- Windows setup, safe/full launchers and readiness checker.
+- Local voice model folder picker, memory search, bounded transcript and GUI state cleanup.
+- Arabic first-run guide, acceptance checklist, wheel/sdist build and clean install verification.
+- GUI functional smoke test, dependency and model selection tests. Schema v9 unchanged.
+
 ## 0.2.2 — Desktop interaction
 - Tk command center, exact plan approval, simulation and resource/task views.
 - Opt-in offline microphone transcription, local TTS, Windows fixed app launch, screen preview and local OCR.
