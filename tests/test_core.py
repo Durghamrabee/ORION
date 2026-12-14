@@ -1,4 +1,5 @@
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -78,7 +79,7 @@ class CoreTests(unittest.TestCase):
     def test_audit_no_note_content(self):
         self.core.execute("remember x secret_value")
         self.core.execute("bad secret_value")
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db:
             rows = db.execute("SELECT action, outcome FROM audit ORDER BY id").fetchall()
         self.assertEqual(rows, [("remember", "ok"), ("unknown", "rejected")])
 
