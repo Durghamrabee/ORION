@@ -1,4 +1,6 @@
-# Engineering project workstreams
+# Engineering examples and operator workstreams
+
+These are fixtures and examples, not restrictions on the [general-purpose engines](../../docs/02-architecture/general-engineering.md).
 
 | Workstream | Implementation |
 | --- | --- |
@@ -28,3 +30,5 @@ Windows installer does not contain them. The Flutter lab reports missing
 dependencies rather than attempting installation. External simulations and
 Lean run only via explicit developer commands, not model-generated code.
 No PLC output control, ESP32 flashing, or physical-device validation.
+
+Reusable licensed MATLAB functions: `orion_linear_system(A,b)` and `orion_transfer_model(num,den,stopTime)` in the matlab directory. They require local acceptance.
