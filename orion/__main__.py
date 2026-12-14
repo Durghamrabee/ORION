@@ -64,8 +64,8 @@ def main(argv=None):
     parser.add_argument("--vision",action="store_true",help="Enable one-shot local screen preview and OCR in GUI")
     parser.add_argument("--speech-model",type=Path,help="Extracted local Vosk model directory")
     args = parser.parse_args(argv)
-    if (args.desktop or args.voice or args.vision or args.speech_model is not None) and not args.gui:
-        parser.error("Desktop, voice and vision options require --gui")
+    if (args.desktop or args.voice or args.vision or args.speech_model is not None) and not (args.gui or args.rpc):
+        parser.error("Desktop, voice and vision options require --gui or --rpc")
     if args.speech_model is not None and not args.voice:
         parser.error("--speech-model requires --voice")
     if args.workspace is not None and not args.system:
@@ -113,7 +113,8 @@ def main(argv=None):
         return run_runtime(core,cycles=args.cycles or 20,interval=min(settings.poll_seconds,30),
                            emit=lambda text:print(printable(text),flush=True))
     if args.rpc:
-        result=dispatch(core,sys.stdin.buffer.read(MAX_REQUEST+1))
+        from .interaction import Interaction
+        result=dispatch(core,sys.stdin.buffer.read(MAX_REQUEST+1),interaction=Interaction(core,desktop=args.desktop,voice=args.voice,vision=args.vision,speech_model=args.speech_model))
         print(json.dumps(result,ensure_ascii=True))
         return 0 if result["ok"] else 1
     if args.ask is not None:

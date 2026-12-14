@@ -272,3 +272,6 @@ Opt-in local OS/hardware information, optional psutil CPU/RAM and passive networ
 
 ## Desktop interface (0.2.2)
 Run `python -m orion --gui --system`. Optional `--desktop`, `--voice`, `--vision` and local `--speech-model` enable confirmed application launch, offline voice and screen preview/OCR. See [desktop setup](docs/interface.md) for native dependencies and limits.
+
+## Flutter / Dart command center
+New responsive English desktop UI in flutter_app/. Run Start-ORION-Flutter.cmd after setup; see [Flutter integration](docs/FLUTTER.md). The Tkinter interface remains available. Windows is the initial target; mobile transport is not enabled.

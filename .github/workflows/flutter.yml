@@ -1,0 +1,44 @@
+name: ORION Flutter CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  flutter:
+    runs-on: windows-latest
+    env:
+      ORION_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[system,vision]"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+      - name: Configure local interpreter
+        shell: pwsh
+        run: |
+          $python = (Get-Command python).Source
+          "ORION_PYTHON=$python" >> $env:GITHUB_ENV
+      - name: Generate native Windows runner
+        working-directory: flutter_app
+        run: flutter create --platforms=windows --project-name=orion_desktop --no-pub .
+      - name: Restore dependencies
+        working-directory: flutter_app
+        run: flutter pub get
+      - name: Analyze
+        working-directory: flutter_app
+        run: flutter analyze
+      - name: Test widgets and actual local core
+        working-directory: flutter_app
+        run: flutter test
+      - name: Build Windows desktop
+        working-directory: flutter_app
+        run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ORION-Flutter-Windows
+          path: flutter_app/build/windows/x64/runner/Release/
+          if-no-files-found: error

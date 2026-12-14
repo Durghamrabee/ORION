@@ -25,7 +25,7 @@ def response(code,text):
     return {"protocol":1,"ok":False,"code":code,"text":text}
 
 
-def dispatch(core,raw):
+def dispatch(core,raw,*,interaction=None):
     """One bounded request. Capability policy comes only from the local Core."""
     try:
         if not isinstance(raw,bytes) or len(raw)>MAX_REQUEST:
@@ -35,6 +35,13 @@ def dispatch(core,raw):
             raise ValueError("Unsupported protocol")
         engine=CognitiveEngine(core)
         method=data.get("method")
+        if not isinstance(method,str):
+            raise ValueError("Invalid method")
+        from .desktop_rpc import METHODS, desktop_dispatch
+        if method in METHODS and interaction is not None:
+            return desktop_dispatch(interaction,data)
+        if method=="system-metrics" and set(data)=={"protocol","method"}:
+            return {"protocol":1,**asdict(core.execute("system-metrics"))}
         if method in {"runtime-status","telemetry"} and set(data)=={"protocol","method"}:
             return {"protocol":1,**asdict(core.execute(method))}
         if method=="tools" and set(data)=={"protocol","method"}:

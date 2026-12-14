@@ -1,5 +1,11 @@
 # Changelog
 
+## Flutter desktop integration (1.0.0 RC1 core)
+- Add Flutter/Dart responsive desktop command center and animated orb.
+- Extend opt-in local JSON protocol for measured metrics and confirmed native interaction.
+- Exact plan round-trip, widget tests, actual Python subprocess integration, Windows release CI.
+- Core schema/version unchanged; mobile remote transport not implemented.
+
 ## 1.0.0rc1 — First personal desktop release candidate
 - Windows setup, safe/full launchers and readiness checker.
 - Local voice model folder picker, memory search, bounded transcript and GUI state cleanup.
