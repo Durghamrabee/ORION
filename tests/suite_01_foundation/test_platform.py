@@ -12,7 +12,6 @@ from pathlib import Path
 from orion.backup import snapshot
 from orion.config import Settings
 from orion.core import Core
-from orion.events import EventBus
 from orion.memory import Memory
 
 

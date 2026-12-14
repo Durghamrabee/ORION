@@ -1,5 +1,4 @@
 import json
-import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -100,4 +99,4 @@ class AgentLabTests(unittest.TestCase):
         for response in ({"message":{"content":""}},{"message":{"content":"x","tool_calls":[{}]}},
                          {"message":{"content":123}}):
             with self.assertRaises(ValueError):
-                ask("general","test",transport=lambda *args:response)
+                ask("general","test",transport=lambda *args, response=response: response)

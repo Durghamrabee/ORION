@@ -9,7 +9,6 @@ from pathlib import Path
 from orion.core import Core
 from orion.memory import Memory
 from orion.adapter import dispatch
-from orion.backup import snapshot
 
 
 class ExpansionTests(unittest.TestCase):

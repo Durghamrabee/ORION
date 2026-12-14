@@ -1,6 +1,6 @@
 """Executive control, explicit memory and observed state. No autonomous side effects."""
 from collections import deque
-from datetime import datetime, timedelta
+from datetime import timedelta
 from .contracts import Result, failure, task_id, page, offset_for
 from .strategy import parts_valid
 from .scheduler import utc_stamp, parse_due

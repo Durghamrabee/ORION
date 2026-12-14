@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Protocol
 
-from .core import COMMANDS, Result, failure, task_id, valid_key
+from .core import Result, task_id, valid_key
 from .scheduler import parse_due
 from .workflow import REQUEST_ID, WORKFLOW_ACTIONS
 from .strategy import parts_valid
@@ -288,7 +288,7 @@ class CognitiveEngine:
             if not result.ok:
                 # Read results are not asserted to be an atomic snapshot.
                 return Outcome(False, "step_failed", f"Read step {len(results)} failed: {result.code}.", plan, tuple(results))
-        return Outcome(True, "ok", "\n\n".join(f"[{s.tool}]\n{r.text}" for s,r in zip(plan.steps,results)), plan, tuple(results))
+        return Outcome(True, "ok", "\n\n".join(f"[{s.tool}]\n{r.text}" for s,r in zip(plan.steps,results,strict=True)), plan, tuple(results))
 
 
 def describe(plan):

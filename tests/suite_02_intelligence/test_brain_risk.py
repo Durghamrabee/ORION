@@ -8,7 +8,7 @@ from orion.core import Core
 from orion.memory import Memory
 from orion.cognition import CognitiveEngine, Proposal, Step
 from orion.brain import RoutedPlanner
-from orion.risk import classify, catalog, review_plan
+from orion.risk import classify, catalog
 
 
 class BrainRiskTests(unittest.TestCase):

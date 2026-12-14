@@ -3,7 +3,6 @@ import json
 import os
 import subprocess
 import sys
-import sqlite3
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor

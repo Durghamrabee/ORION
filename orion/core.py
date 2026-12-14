@@ -8,7 +8,7 @@ from types import MappingProxyType
 from typing import FrozenSet
 
 from . import __version__
-from .memory import PAGE_LIMIT, SCHEMA_VERSION
+from .memory import SCHEMA_VERSION
 from .events import Event, EventBus
 from .plugins import PluginManager
 from .policy import Policy, FEATURE_DENIALS

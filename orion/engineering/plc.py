@@ -31,7 +31,7 @@ def state_at(elapsed_s,timing,enabled=True):
     if not enabled:
         return {"phase":"STOPPED","a":"red","b":"red"}
     remaining=elapsed_s%sum(timing.durations)
-    for phase,length in zip(PHASES,timing.durations):
+    for phase,length in zip(PHASES,timing.durations,strict=True):
         if remaining<length:
             a,b=OUTPUTS[phase]
             return {"phase":phase,"a":a,"b":b}

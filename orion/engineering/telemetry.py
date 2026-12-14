@@ -1,6 +1,5 @@
 """Strict offline parser for the ESP32 demonstration's JSON line protocol."""
 import json
-import math
 from ..gateway import unique
 
 

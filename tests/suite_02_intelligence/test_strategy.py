@@ -2,7 +2,6 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from dataclasses import replace
 
 from orion.core import Core
 from orion.memory import Memory

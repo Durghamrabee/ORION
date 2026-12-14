@@ -12,7 +12,7 @@ from io import StringIO
 
 from orion.core import Core
 from orion.memory import Memory
-from orion.cognition import CognitiveEngine, Proposal, Step, RulePlanner
+from orion.cognition import CognitiveEngine, Proposal, Step
 from orion.config import Settings
 
 

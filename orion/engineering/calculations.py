@@ -71,5 +71,5 @@ def calculate(formula,inputs):
     result=func(*values)
     if not all(math.isfinite(v) for v in result.values()):
         raise ValueError("Non-finite result")
-    return {"formula":formula,"inputs":dict(zip(keys,values)),"outputs":result,
+    return {"formula":formula,"inputs":dict(zip(keys,values,strict=True)),"outputs":result,
             "assumptions":assumptions,"method":"deterministic_formula"}
