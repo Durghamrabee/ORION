@@ -16,4 +16,5 @@ recursive-include installer *.iss *.ps1 *.py *.md
 prune installer/stage
 prune installer/output
 
-recursive-include lab *.py *.md *.ps1
+recursive-include lab *.py *.md *.ps1 *.m *.lean *.toml *.ino lean-toolchain
+prune lab/projects/lean/.lake

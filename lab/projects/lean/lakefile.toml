@@ -1,0 +1,6 @@
+name = "orion-verification"
+version = "0.1.0"
+defaultTargets = ["OrionVerification"]
+
+[[lean_lib]]
+name = "OrionVerification"

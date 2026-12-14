@@ -19,3 +19,15 @@ See [lab work area](../../lab/README.md) for model downloads, project roadmap
 and optional local sanity benchmark. No model binaries or scientific toolchain
 dependencies are bundled yet. The Flutter Lab dialog supports explicit role
 selection, JSON SI inputs for offline formulas and pasted Python source.
+
+
+## Phase 2 — scientific and simulation extensions
+
+The source engineering extra adds bounded exact polynomial roots and normalized
+second-order control analysis. The Lab dialog also exposes a pure PLC trace and
+offline ESP32 JSON validation. The base installer does not bundle scientific
+packages; use the source installation for these optional functions.
+The ngspice fixture, MATLAB/Simulink demo and Lean project are explicit developer
+workstreams, not callable from an LLM. See [project workstreams](../../lab/projects/README.md).
+Engineering CI exercises real SymPy, SciPy/python-control, ngspice and Lean.
+MATLAB licensing/Simulink and ESP32 hardware remain owner-side acceptance tasks.

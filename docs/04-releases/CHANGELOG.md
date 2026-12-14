@@ -1,5 +1,11 @@
 # Changelog
 
+## ORION Engineering extensions (RC1)
+- Centralize feature-denial catalog and fix lab policy initialization error.
+- Add bounded SymPy/control analysis, PLC simulation, ESP32 telemetry validation and Flutter entries.
+- Add fixed ngspice and MATLAB/Simulink demos, Lean interlock model, ESP32 read-only sketch and dedicated engineering CI.
+- Optional dependencies and native acceptance remain explicit; no physical control or generated-code execution.
+
 ## ORION Engineering & AI Lab (RC1)
 - Add three explicit localhost-only advisory model profiles, five deterministic SI formulas and a non-executing Python AST checker.
 - Add isolated Flutter lab dialog, policy gate, unit/widget tests and opt-in model sanity benchmark.

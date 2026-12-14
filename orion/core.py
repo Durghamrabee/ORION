@@ -11,7 +11,7 @@ from . import __version__
 from .memory import PAGE_LIMIT, SCHEMA_VERSION
 from .events import Event, EventBus
 from .plugins import PluginManager
-from .policy import Policy
+from .policy import Policy, FEATURE_DENIALS
 from .workflow import WORKFLOW_ACTIONS, AbortWorkflow, validate as validate_workflow
 from .diagnostics import resources
 from .vault import VaultError
@@ -172,7 +172,7 @@ class Core(StrategyCommands, ExecutiveCommands, AutonomyCommands, RegistryComman
         self.events = events if events is not None else EventBus()
         self.clock = clock
         self.policy = Policy(frozenset(permissions), frozenset(denied))
-        if not self.policy.denied <= COMMANDS.keys() | {"workflow", "context-set", "context-read", "cognitive", "runtime", "system", "desktop", "voice", "vision"}:
+        if not self.policy.denied <= COMMANDS.keys() | FEATURE_DENIALS:
             raise ValueError("Unknown denied command")
         self.permissions = self.policy.permissions
         self.vault = vault

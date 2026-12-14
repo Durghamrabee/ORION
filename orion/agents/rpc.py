@@ -4,7 +4,12 @@ from .local import ask,valid_prompt
 from .coding import check_python
 from ..engineering.calculations import calculate,catalog as formula_catalog
 
-METHODS=frozenset({"lab-catalog","agent-ask","engineering-calculate","coding-check"})
+from ..engineering.science import polynomial,step_response,DependencyMissing
+from ..engineering.plc import simulate
+from ..engineering.telemetry import parse_line
+
+METHODS=frozenset({"lab-catalog","agent-ask","engineering-calculate","coding-check",
+                   "engineering-symbolic","engineering-control","engineering-plc","engineering-telemetry"})
 
 
 def dispatch_lab(core,data):
@@ -21,6 +26,29 @@ def dispatch_lab(core,data):
         calculation=calculate(data["formula"],data["inputs"])
         text="\n".join(f"{key} = {value:.10g}" for key,value in calculation["outputs"].items())
         return result(True,"calculated",text+"\n"+calculation["assumptions"],calculation=calculation)
+    if method in {"engineering-symbolic","engineering-control","engineering-plc","engineering-telemetry"}:
+        try:
+            if method=="engineering-symbolic" and set(data)==base|{"coefficients"}:
+                value=polynomial(data["coefficients"])
+                text="Exact roots: "+", ".join(value["roots"])
+            elif method=="engineering-control" and set(data)==base|{"wn","zeta"}:
+                value=step_response(data["wn"],data["zeta"])
+                text=f"Stable: {value['stable']}; DC gain: {value['dc_gain']:.5g}; sampled overshoot: {value['sampled_overshoot_percent']:.5g}%"
+            elif method=="engineering-plc" and set(data)==base|{"seconds","green_s","yellow_s","all_red_s","enabled"}:
+                value=simulate(data["seconds"],data["green_s"],data["yellow_s"],data["all_red_s"],data["enabled"])
+                text="Simulation only; interlock: "+str(value["interlock_ok"])+"; cycle: "+str(value["cycle_s"])+" s"
+                # Show phase transitions, not every repeated sample.
+                trace=value["trace"]
+                text+="\n"+"\n".join(f"{v['t_s']} s: {v['phase']} / {v['a']} / {v['b']}"
+                        for i,v in enumerate(trace) if i==0 or v["phase"]!=trace[i-1]["phase"])
+            elif method=="engineering-telemetry" and set(data)==base|{"line"}:
+                value=parse_line(data["line"])
+                text=f"ADC raw: {value['adc_raw']}; sequence: {value['seq']}; uptime: {value['uptime_ms']} ms (submitted data, not live hardware)"
+            else:
+                raise ValueError("Invalid engineering fields")
+        except DependencyMissing as exc:
+            return result(False,"dependency_missing",str(exc))
+        return result(True,"analyzed",text,analysis=value)
     if method=="coding-check" and set(data)==base|{"source"}:
         check=check_python(data["source"])
         return result(check["valid"],"parsed" if check["valid"] else "syntax_error",

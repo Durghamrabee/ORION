@@ -24,3 +24,8 @@ models/
 
 installer/stage/
 installer/output/
+
+lab/projects/lean/.lake/
+lab/projects/lean/lake-manifest.json
+*.slxc
+slprj/

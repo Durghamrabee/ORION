@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 
 CAPABILITIES = frozenset({"read", "write", "delete"})
+FEATURE_DENIALS = frozenset({"workflow", "context-set", "context-read", "cognitive", "runtime", "system", "desktop", "voice", "vision", "lab"})
 
 
 @dataclass(frozen=True)

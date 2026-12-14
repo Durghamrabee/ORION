@@ -14,6 +14,7 @@ vault = ["cryptography>=42"]
 system = ["psutil>=5.9,<8"]
 voice = ["vosk>=0.3.45,<0.4", "sounddevice>=0.4,<1", "pyttsx3>=2.90,<3"]
 vision = ["Pillow>=10,<15", "pytesseract>=0.3.10,<1"]
+engineering = ["sympy>=1.13,<2", "numpy>=1.26,<3", "scipy>=1.11,<2", "control>=0.10.2,<0.11"]
 
 [project.scripts]
 orion = "orion.__main__:main"

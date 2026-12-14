@@ -5,7 +5,7 @@ from pathlib import Path
 
 from .plugins import PLUGINS
 
-CAPABILITIES = frozenset({"read", "write", "delete"})
+from .policy import CAPABILITIES, FEATURE_DENIALS
 
 
 @dataclass(frozen=True)
@@ -51,6 +51,6 @@ class Settings:
         denied = data.get("denied_commands", [])
         if not isinstance(denied, list) or not all(isinstance(v,str) for v in denied):
             raise ValueError("Invalid denied_commands")
-        if not set(denied) <= COMMANDS.keys() | {"workflow", "context-set", "context-read", "cognitive", "runtime", "system", "desktop", "voice", "vision", "lab"}:
+        if not set(denied) <= COMMANDS.keys() | FEATURE_DENIALS:
             raise ValueError("Unknown denied command")
         return cls(names("permissions", CAPABILITIES), names("plugins", PLUGINS.keys()), interval, frozenset(denied))
