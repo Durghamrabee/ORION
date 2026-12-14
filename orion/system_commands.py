@@ -1,7 +1,7 @@
 """System commands are opt-in, read-only and excluded from model/workflow tools."""
 from .contracts import Result, failure, page, offset_for
 from .registry import name_ok
-from .system import (APP_CATALOG, SystemUnavailable, system_info, hardware_info,
+from .system import (APP_CATALOG, SystemUnavailable, SystemProbeError, system_info, hardware_info,
                      metrics, network_status, app_status)
 from .hardware import SimulatedAdapter
 
@@ -15,7 +15,12 @@ class SystemCommands:
         return failure(usage) if arg else formatted(system_info())
 
     def _hardware_info(self,store,arg,usage):
-        return failure(usage) if arg else formatted(hardware_info(self.memory.path.parent))
+        if arg:
+            return failure(usage)
+        try:
+            return formatted(hardware_info(self.memory.path.parent))
+        except (SystemProbeError,OSError):
+            return failure("Hardware measurement unavailable.","probe_error")
 
     def _system_metrics(self,store,arg,usage):
         if arg:
@@ -24,6 +29,8 @@ class SystemCommands:
             return formatted(metrics())
         except SystemUnavailable as exc:
             return failure(str(exc),"dependency_missing")
+        except SystemProbeError as exc:
+            return failure(str(exc),"probe_error")
 
     def _network_status(self,store,arg,usage):
         if arg:
@@ -32,6 +39,8 @@ class SystemCommands:
             return formatted(network_status())
         except SystemUnavailable as exc:
             return failure(str(exc),"dependency_missing")
+        except SystemProbeError as exc:
+            return failure(str(exc),"probe_error")
 
     def _applications(self,store,arg,usage):
         if arg:

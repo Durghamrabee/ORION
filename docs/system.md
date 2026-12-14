@@ -57,3 +57,5 @@ hardware verification and an explicit permission model.
 
 Schema v9 is unchanged. CI installs the optional system dependency and tests
 Windows/Linux inspection, file restrictions, real metrics, policy and CLI.
+
+Unavailable OS measurements return probe_error; missing optional dependencies return dependency_missing for resource and interface metrics.

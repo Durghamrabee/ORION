@@ -72,6 +72,17 @@ class SystemTests(unittest.TestCase):
             self.assertEqual(self.core.execute("network-status").code,"dependency_missing")
             self.assertTrue(self.core.execute("hardware-info").ok)
 
+    @unittest.skipUnless(importlib.util.find_spec("psutil"),"optional system dependency")
+    def test_probe_error_is_not_storage_error(self):
+        import psutil
+        with patch("orion.system.psutil_backend",return_value=psutil):
+            with patch.object(psutil,"cpu_percent",side_effect=psutil.AccessDenied()):
+                self.assertEqual(self.core.execute("system-metrics").code,"probe_error")
+            with patch.object(psutil,"net_if_stats",side_effect=OSError("test")):
+                self.assertEqual(self.core.execute("network-status").code,"probe_error")
+            with patch.object(psutil,"virtual_memory",side_effect=psutil.AccessDenied()):
+                self.assertEqual(self.core.execute("hardware-info").code,"probe_error")
+
     def test_application_catalog_no_launch(self):
         with patch("orion.system.shutil.which",return_value="trusted-test") as which:
             self.assertIn("found_on_path=true",self.core.execute("app-check git").text)

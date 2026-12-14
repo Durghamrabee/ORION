@@ -21,6 +21,10 @@ class SystemUnavailable(ValueError):
     pass
 
 
+class SystemProbeError(ValueError):
+    pass
+
+
 def psutil_backend():
     try:
         import psutil
@@ -46,23 +50,32 @@ def hardware_info(root):
         ps=psutil_backend()
     except SystemUnavailable:
         return result
-    result["physical_cores"]=ps.cpu_count(logical=False)
-    result["ram_total_bytes"]=ps.virtual_memory().total
+    try:
+        result["physical_cores"]=ps.cpu_count(logical=False)
+        result["ram_total_bytes"]=ps.virtual_memory().total
+    except (ps.Error,OSError):
+        raise SystemProbeError("Hardware measurement unavailable.") from None
     return result
 
 
 def metrics():
     ps=psutil_backend()
     # A short measured interval avoids the meaningless first nonblocking sample.
-    cpu=ps.cpu_percent(interval=0.1)
-    ram=ps.virtual_memory()
+    try:
+        cpu=ps.cpu_percent(interval=0.1)
+        ram=ps.virtual_memory()
+    except (ps.Error,OSError):
+        raise SystemProbeError("Resource measurement unavailable.") from None
     return {"cpu_percent":cpu,"ram_percent":ram.percent,"ram_total_bytes":ram.total,
             "ram_available_bytes":ram.available}
 
 
 def network_status():
     ps=psutil_backend()
-    states=ps.net_if_stats()
+    try:
+        states=ps.net_if_stats()
+    except (ps.Error,OSError):
+        raise SystemProbeError("Interface state unavailable.") from None
     # Passive local interface inventory; does not prove internet reachability.
     return {"interfaces":len(states),"interfaces_up":sum(bool(s.isup) for s in states.values()),
             "internet_reachability":"not_tested"}
