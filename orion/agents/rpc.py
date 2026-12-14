@@ -7,9 +7,11 @@ from ..engineering.calculations import calculate,catalog as formula_catalog
 from ..engineering.science import polynomial,step_response,DependencyMissing
 from ..engineering.plc import simulate
 from ..engineering.telemetry import parse_line
+from ..engineering.engines.registry import catalog as engine_catalog, run as run_engine
 
 METHODS=frozenset({"lab-catalog","agent-ask","engineering-calculate","coding-check",
-                   "engineering-symbolic","engineering-control","engineering-plc","engineering-telemetry"})
+                   "engineering-symbolic","engineering-control","engineering-plc","engineering-telemetry",
+                   "engineering-engine"})
 
 
 def dispatch_lab(core,data):
@@ -21,7 +23,14 @@ def dispatch_lab(core,data):
     base={"protocol","method"}
     if method=="lab-catalog" and set(data)==base:
         return result(True,"ok","Local AI and engineering lab.",
-                      agents=agent_catalog(),formulas=formula_catalog())
+                      agents=agent_catalog(),formulas=formula_catalog(),engines=engine_catalog())
+    if method=="engineering-engine" and set(data)==base|{"operation","inputs"}:
+        try:
+            value=run_engine(data["operation"],data["inputs"])
+        except DependencyMissing as exc:
+            return result(False,"dependency_missing",str(exc))
+        import json
+        return result(True,"analyzed",json.dumps(value,ensure_ascii=False,indent=2),analysis=value)
     if method=="engineering-calculate" and set(data)==base|{"formula","inputs"}:
         calculation=calculate(data["formula"],data["inputs"])
         text="\n".join(f"{key} = {value:.10g}" for key,value in calculation["outputs"].items())
