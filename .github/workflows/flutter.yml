@@ -79,7 +79,7 @@ jobs:
           name: ORION-Windows-Installer
           path: installer/output/*
           if-no-files-found: error
-  companion:
+  android:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -94,11 +94,18 @@ jobs:
         with:
           flutter-version: '3.29.3'
           channel: stable
-      - run: flutter create --platforms=android --project-name=orion_desktop --org=local.orion --no-pub .
+      - run: flutter create --platforms=android --project-name=orion_desktop --org=local.orion --android-language java --no-pub .
       - run: flutter pub get
-      - run: flutter build apk --debug
+      - run: python3 ../scripts/android_assets.py
+      - run: flutter build apk --release --target-platform android-arm64
+      - run: |
+          cd build/app/outputs/flutter-apk
+          mv app-release.apk ORION-Mobile-arm64.apk
+          sha256sum ORION-Mobile-arm64.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: ORION-Android-Companion-Debug
-          path: flutter_app/build/app/outputs/flutter-apk/app-debug.apk
+          name: ORION-Mobile-Android-arm64
+          path: |
+            flutter_app/build/app/outputs/flutter-apk/ORION-Mobile-arm64.apk
+            flutter_app/build/app/outputs/flutter-apk/SHA256SUMS.txt
           if-no-files-found: error

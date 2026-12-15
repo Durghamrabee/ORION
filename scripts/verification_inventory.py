@@ -10,6 +10,9 @@ from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
 KINDS={
+    ".java":"Android build and runtime checks",
+    ".xml":"Android resource packaging",
+    ".kts":"Android Gradle build",
     ".lock":"Dependency lockfile",
     ".lean":"Lean model compilation",
     ".py":"Python AST and applicable CI tests",
