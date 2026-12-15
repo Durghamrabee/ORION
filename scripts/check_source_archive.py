@@ -19,7 +19,7 @@ def main():
         ("installer", ("*.iss", "*.ps1", "*.py", "*.md")),
         ("orion", ("*.py", "*.m", "README.md")),
         ("lab", ("*.py", "*.md", "*.ps1", "*.m", "*.lean", "*.toml", "*.ino", "lean-toolchain")),
-        ("flutter_app/android/app", ("build.gradle.kts","src/main/AndroidManifest.xml","src/main/java/local/orion/orion_desktop/*.java","src/main/res/drawable/orion.xml")),
+        ("flutter_app/android/app", ("build.gradle.kts","src/androidTest/java/local/orion/orion_desktop/*.java","src/main/AndroidManifest.xml","src/main/java/local/orion/orion_desktop/*.java","src/main/res/drawable/orion.xml")),
         ("flutter_app/lib", ("*.dart",)),
         ("flutter_app/test", ("*.dart",)),
         (".github/workflows", ("*.yml",)),

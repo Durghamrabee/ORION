@@ -133,6 +133,22 @@ class ExtensionTests(unittest.TestCase):
         self.assertIn("stopped=1", new.execute("queue-status").text)
         self.assertEqual(new.memory.get("private"), "updated-secret")
 
+    def test_mobile_task_import_requires_opt_in_and_replays_safely(self):
+        request = {"token": "key", "view": "import-task", "title": "راجع المحاضرة", "id": "b"*32}
+        self.assertFalse(view(self.core, request, "key")["ok"])
+        for denied in ("task-add", "mobile", "workflow"):
+            core = Core(self.core.memory, denied={denied})
+            self.assertFalse(view(core, request, "key", accept_tasks=True)["ok"])
+        for extra in ({"title": "hello\ntask-add another"}, {"token": "wrong"}, {"id": "x"},
+                      {"title": ["test"]}, {"raw": "delete"}, {"title": "x"*201}):
+            self.assertFalse(view(self.core, {**request, **extra}, "key", accept_tasks=True)["ok"])
+        self.assertNotIn(request["title"], self.core.execute("tasks").text)
+        self.assertTrue(view(self.core, request, "key", accept_tasks=True)["ok"])
+        self.assertEqual(view(self.core, request, "key", accept_tasks=True)["text"], "replayed")
+        changed = {**request, "title": "different"}
+        self.assertFalse(view(self.core, changed, "key", accept_tasks=True)["ok"])
+        self.assertEqual(self.core.execute("tasks").text.count(request["title"]), 1)
+
     def test_mobile_views(self):
         for body in (
             {"view": "tasks", "token": "wrong"},

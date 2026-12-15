@@ -54,7 +54,7 @@ final class Documents {
         throw new IOException();
     }
 
-    private static String image(Context c, byte[] data) throws Exception {
+    static String image(Context c, byte[] data) throws Exception {
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(data, 0, data.length, o);

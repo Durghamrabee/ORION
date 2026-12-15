@@ -10,6 +10,7 @@ include flutter_app/pubspec.lock flutter_app/README.md flutter_app/pubspec.yaml 
 include flutter_app/android/app/build.gradle.kts flutter_app/android/app/src/main/AndroidManifest.xml
 include flutter_app/android/app/src/main/res/drawable/orion.xml
 recursive-include flutter_app/android/app/src/main/java/local *.java
+recursive-include flutter_app/android/app/src/androidTest *.java
 recursive-include flutter_app/lib *.dart
 recursive-include flutter_app/test *.dart
 recursive-include .github/workflows *.yml

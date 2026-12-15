@@ -50,6 +50,7 @@ def main(argv=None):
     parser.add_argument("--dry-run",action="store_true",help="Simulate a write --ask or --workflow without committing")
     parser.add_argument("--provider",choices=("rules","ollama","openai"),default="rules",help="Opt-in model fallback; OpenAI sends unmatched requests to cloud")
     parser.add_argument("--model",help="Explicit model name for selected provider")
+    parser.add_argument("--accept-mobile-tasks", action="store_true", help="Allow paired phone to append tasks during --mobile")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--mobile",metavar="LAN_IP",help="Start a 15-minute read-only paired TLS companion")
     modes.add_argument("--gui",action="store_true",help="Open the local ORION desktop interface")
@@ -72,6 +73,8 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if (args.desktop or args.voice or args.vision or args.speech_model is not None) and not (args.gui or args.rpc):
         parser.error("Desktop, voice and vision options require --gui or --rpc")
+    if args.accept_mobile_tasks and (not args.mobile or args.read_only):
+        parser.error("--accept-mobile-tasks requires --mobile and write access")
     if args.speech_model is not None and not args.voice:
         parser.error("--speech-model requires --voice")
     if args.workspace is not None and not args.system:
@@ -124,8 +127,9 @@ def main(argv=None):
     if args.mobile is not None:
         from .mobile import serve
         try:
-            print("Read-only companion for tasks, goals, due reminders and health. Keep the pairing line private. Ctrl+C stops.")
-            serve(core,args.mobile)
+            print("Paired phone may ADD TASKS." if args.accept_mobile_tasks else "Read-only companion.")
+            print("Keep the pairing line private. Ctrl+C stops.")
+            serve(core, args.mobile, accept_tasks=args.accept_mobile_tasks)
         except KeyboardInterrupt:
             pass
         except (OSError,ImportError,ValueError):

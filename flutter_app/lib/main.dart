@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'companion.dart';
+import 'mobile/home.dart';
 import 'knowledge.dart';
 import 'labels.dart';
 import 'dart:math' as math;
@@ -31,7 +31,7 @@ class _OrionAppState extends State<OrionApp>{
       scaffoldBackgroundColor:bg,
       colorScheme:const ColorScheme.dark(primary:cyan,surface:panel),
       inputDecorationTheme:const InputDecorationTheme(border:OutlineInputBorder())),
-    home:Platform.isAndroid?const Companion():CommandCenter(client:widget.client,toggle:()=>setState(()=>arabic=!arabic)));
+    home:Platform.isAndroid?const MobileHome():CommandCenter(client:widget.client,toggle:()=>setState(()=>arabic=!arabic)));
 }
 
 class CommandCenter extends StatefulWidget {

@@ -1,4 +1,4 @@
-"""Explicit short-lived, read-only LAN companion. Pinned TLS and a session token."""
+"""Explicit short-lived LAN companion with optional task import. Pinned TLS and a session token."""
 
 from datetime import datetime, timedelta, timezone
 import hmac
@@ -6,6 +6,8 @@ import ipaddress
 import json
 from pathlib import Path
 import secrets
+import re
+import unicodedata
 import socket
 import ssl
 from tempfile import TemporaryDirectory
@@ -47,27 +49,43 @@ def tls_context(host):
     return context, cert.fingerprint(hashes.SHA256()).hex()
 
 
-def view(core, request, token):
+def view(core, request, token, *, accept_tasks=False):
     if (
         not isinstance(request, dict)
-        or set(request) != {"token", "view"}
+        or not {"token", "view"} <= set(request)
         or not isinstance(request["token"], str)
         or not request["token"].isascii()
         or not hmac.compare_digest(request["token"], token)
         or not core.policy.allows("mobile", "read")
         or not isinstance(request["view"], str)
-        or request["view"] not in VIEWS
     ):
+        return {"ok": False, "text": "Denied"}
+    if accept_tasks and request["view"] == "import-task":
+        title, uid = request.get("title"), request.get("id")
+        if (
+            set(request) != {"token", "view", "title", "id"}
+            or not isinstance(uid, str) or not re.fullmatch("[a-f0-9]{32}", uid)
+            or not isinstance(title, str) or not 1 <= len(title.strip()) <= 200
+            or any(unicodedata.category(c).startswith("C") or c in "\u2028\u2029" for c in title)
+            or not core.policy.allows("mobile", "write")
+        ):
+            return {"ok": False, "text": "Denied"}
+        result = core.execute_workflow(["task-add " + title.strip()], "phone_" + uid)
+        return {"ok": result.ok, "text": result.code}
+    if set(request) != {"token", "view"} or request["view"] not in VIEWS:
         return {"ok": False, "text": "Denied"}
     result = core.execute(request["view"])
     return {"ok": result.ok, "text": result.text}
 
 
-def serve(core, host, *, announce=print, duration=900, port=47473):
+def serve(core, host, *, announce=print, duration=900, port=47473, accept_tasks=False):
     address = ipaddress.IPv4Address(host)
     if not any(address in network for network in LAN) or not core.policy.allows("mobile", "read"):
         raise ValueError("Choose a local IPv4 address with read permission")
-    reader = core.restricted(core.policy.restrict({"read"}))
+    if accept_tasks and not core.policy.allows("mobile", "write"):
+        raise ValueError("Mobile task import requires write permission")
+    reader = core.restricted(core.policy.restrict({"read", "write"} if accept_tasks else {"read"}))
+    limit = 2048 if accept_tasks else 512
     context, pin = tls_context(host)
     token = secrets.token_urlsafe(32)
     with socket.socket() as listener:
@@ -86,15 +104,15 @@ def serve(core, host, *, announce=print, duration=900, port=47473):
                     with context.wrap_socket(conn, server_side=True) as channel:
                         raw = b""
                         until = min(deadline, time.monotonic() + 4)
-                        while len(raw) <= 512 and b"\n" not in raw and time.monotonic() < until:
+                        while len(raw) <= limit and b"\n" not in raw and time.monotonic() < until:
                             channel.settimeout(max(0.001, until - time.monotonic()))
-                            block = channel.recv(513 - len(raw))
+                            block = channel.recv(limit + 1 - len(raw))
                             if not block:
                                 break
                             raw += block
-                        if not raw.endswith(b"\n") or len(raw) > 512 or time.monotonic() >= until:
+                        if not raw.endswith(b"\n") or len(raw) > limit or time.monotonic() >= until:
                             continue
-                        reply = view(reader, json.loads(raw), token)
+                        reply = view(reader, json.loads(raw), token, accept_tasks=accept_tasks)
                         channel.sendall(json.dumps(reply).encode("ascii") + b"\n")
             except (OSError, ValueError, RecursionError):
                 continue
