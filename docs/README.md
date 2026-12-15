@@ -5,6 +5,7 @@
 Read in order. The architecture and command reference include historical milestone notes.
 
 ## 01 — Getting started
+- [تطبيق أندرويد المستقل](01-getting-started/ANDROID_AR.md)
 - [Windows installer RC1](01-getting-started/INSTALLER.md)
 - [Arabic installation guide](01-getting-started/START_AR.md)
 - [Flutter desktop installation and distribution](01-getting-started/FLUTTER.md)

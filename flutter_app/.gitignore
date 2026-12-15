@@ -14,6 +14,10 @@ android/app/src/*
 !android/app/src/androidTest/
 android/app/src/main/*
 !android/app/src/main/AndroidManifest.xml
+!android/app/src/main/assets/
+android/app/src/main/assets/*
+!android/app/src/main/assets/LICENSE
+!android/app/src/main/assets/NOTICE
 !android/app/src/main/java/
 android/app/src/main/java/io/
 !android/app/src/main/res/

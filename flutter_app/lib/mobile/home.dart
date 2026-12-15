@@ -68,7 +68,7 @@ class _Home extends State<MobileHome> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && !loading && !failed && !busy)
-      status();
+      status(reset: !alerts);
   }
 
   Future<void> load() async {

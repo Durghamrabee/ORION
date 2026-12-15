@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:orion_desktop/mobile/home.dart';
@@ -51,6 +50,20 @@ void main() {
         throwsFormatException,
       );
       expect(clip('🟢 abc', 1), '');
+      expect(
+        () => db.put(Entry(Kind.note, '🟢' * 110)).encode(),
+        throwsFormatException,
+      );
+      expect(
+        () => db.exchange('🟢' * 800, 'ok').encode(),
+        throwsFormatException,
+      );
+      expect(
+        Archive.decode(
+          db.put(Entry(Kind.task, clip('🟢' * 110, 200))).encode(),
+        ).items.first.title,
+        '🟢' * 100,
+      );
       expect(digest('واحد. اثنين. ثلاثة. أربعة. خمسة.').split('\n').length, 4);
     },
   );

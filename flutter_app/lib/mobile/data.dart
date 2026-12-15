@@ -92,6 +92,11 @@ class Entry {
               ? null
               : DateTime.fromMillisecondsSinceEpoch(m['due']),
     );
+    item.validate();
+    return item;
+  }
+  void validate() {
+    final item = this;
     if (!RegExp(r'^[a-f0-9]{32}$').hasMatch(item.id) ||
         item.title.trim().isEmpty ||
         item.title.length > 200 ||
@@ -99,7 +104,6 @@ class Entry {
         (!item.kind.work && item.due != null)) {
       throw const FormatException();
     }
-    return item;
   }
 }
 
@@ -143,6 +147,14 @@ class Archive {
     ],
   );
   String encode() {
+    for (final entry in items) {
+      entry.validate();
+    }
+    if (items.map((e) => e.id).toSet().length != items.length ||
+        chat.length > 150 ||
+        chat.any((r) => r.$1.length > 1500 || r.$2.length > 5000) ||
+        !['ar-IQ', 'ar-SA', 'ar-EG', 'ar'].contains(locale))
+      throw const FormatException();
     if (items.length > 1000 ||
         items.where((x) => x.due != null && !x.done).length > 120)
       throw const FormatException();
@@ -170,11 +182,6 @@ class Archive {
       for (final row in data['chat'] as List)
         (row[0] as String, row[1] as String),
     ];
-    if (items.map((e) => e.id).toSet().length != items.length ||
-        chat.length > 150 ||
-        chat.any((r) => r.$1.length > 1500 || r.$2.length > 5000) ||
-        !['ar-IQ', 'ar-SA', 'ar-EG', 'ar'].contains(data['locale']))
-      throw const FormatException();
     final state = Archive(
       items: items,
       chat: chat,

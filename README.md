@@ -1,6 +1,8 @@
 # ORION / Ω — Personal Intelligence System
 
-**1.1.0 Alpha 1** · Flutter desktop and Android companion · Python · SQLite / SQLCipher
+[تشغيل أوريون على أندرويد دون الحاسوب](docs/01-getting-started/ANDROID_AR.md)
+
+**Desktop 1.1 Alpha 1 · Android 1.1 Alpha 2** · Flutter · Python · SQLite / SQLCipher
 
 [دليل التشغيل بالعربية](docs/01-getting-started/INTELLIGENCE_AR.md)
 
@@ -25,7 +27,7 @@ migrated database. For a separate trial, choose a new path in `ORION_DB`.
 
 For compiled builds, select the latest successful [Flutter workflow](.github/workflows/flutter.yml)
 for this branch in Actions. Use the **ORION-Windows-Installer** artifact for the
-bundled desktop app or **ORION-Android-Companion-Debug** for local Android tests.
+bundled desktop app or **ORION-Mobile-Android-arm64** for the standalone Android test build.
 The separate **ORION-Flutter-Windows** archive needs an installed Python environment.
 See [installation](docs/01-getting-started/INSTALLER.md) and [feature setup](docs/01-getting-started/INTELLIGENCE_AR.md).
 
@@ -75,8 +77,8 @@ python -m benchmarks.cognitive_benchmark
 
 No mandatory paid API. Local rules mode is the default. Flutter Intelligence
 settings can opt into local Ollama for unmatched requests; OpenAI remains an
-optional CLI/Tk integration. See [Intelligence architecture](docs/02-architecture/intelligence.md). Voice models and Tesseract are not bundled.
-Only the explicit --mobile mode enables a short-lived, read-only TLS listener.
+optional CLI/Tk integration. See [Intelligence architecture](docs/02-architecture/intelligence.md). On Android the image reader includes Arabic and English OCR data. Speech uses installed offline voices.
+Only the explicit --mobile mode enables a short-lived TLS listener. It defaults to read-only. Add --accept-mobile-tasks to allow task creation.
 A private LAN address and a secret pairing line are required. No always-listening microphone or PLC/ESP32 actuation.
 The local OS account is the trust boundary; SQLite is plaintext unless a SQLCipher key is explicitly configured.
 Back up the database before upgrades. Do not store passwords in ordinary notes.

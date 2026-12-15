@@ -177,6 +177,33 @@ extension Settings on _Home {
         installModel,
         note: 'اختياري للأسئلة المفتوحة. الأوامر والبحث يعملان مباشرة.',
       ),
+      if (model == 0)
+        ExpansionTile(
+          title: const Text('من أين أحصل على نموذج؟'),
+          children: [
+            const Text(
+              'يمكنك تجربة Gemma 3 1B IT. راجع شروط الوصول والترخيص وحمّل ملف الهاتف من صفحة النموذج. تأكد من وجود مساحة لنسختين من الملف. التوافق يعتمد على ذاكرة الهاتف ومعالجه.',
+              style: hint,
+            ),
+            const SelectableText(
+              'Gemma3-1B-IT_multi-prefill-seq_q4_ekv2048.task',
+              textDirection: TextDirection.ltr,
+            ),
+            TextButton.icon(
+              icon: const Icon(Icons.content_copy_rounded),
+              onPressed: () async {
+                await Clipboard.setData(
+                  const ClipboardData(
+                    text:
+                        'https://huggingface.co/litert-community/Gemma3-1B-IT/tree/main',
+                  ),
+                );
+                notice('نُسخ رابط صفحة النموذج. افتحه في المتصفح.');
+              },
+              label: const Text('نسخ رابط صفحة النموذج'),
+            ),
+          ],
+        ),
       if (model > 0)
         line('إزالة ملف النموذج', Icons.delete_outline, () async {
           if (await confirm(

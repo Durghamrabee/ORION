@@ -25,7 +25,12 @@ extension Organizer on _Home {
     );
     if (next == null || !mounted) return false;
     if (next.due != null && !next.done && !alerts) await permission();
-    return commit(data.put(next));
+    if (busy) return commit(data.put(next));
+    var saved = false;
+    await run('حفظ على الهاتف', () async {
+      saved = await commit(data.put(next));
+    }, 'تعذّر الحفظ');
+    return saved;
   }
 
   Future<void> importFile() async {
@@ -444,6 +449,14 @@ class _Editor extends State<Editor> {
             Text(warning!, style: const TextStyle(color: gold)),
           FilledButton(
             onPressed: () {
+              if (title.text.length > 200 || body.text.length > 60000) {
+                setState(
+                  () =>
+                      warning =
+                          'اختصر النص قليلًا. بعض الرموز تحتاج مساحة إضافية.',
+                );
+                return;
+              }
               if (title.text.trim().isEmpty) {
                 setState(() => warning = 'أدخل عنوانًا');
                 return;

@@ -1,0 +1,17 @@
+ORION Mobile uses the following Android libraries and data under Apache 2.0.
+See the accompanying LICENSE and the upstream distributions for third-party notices.
+
+MediaPipe Tasks GenAI, The MediaPipe Authors
+https://github.com/google-ai-edge/mediapipe
+
+PdfBox-Android, Tom Roush and contributors
+https://github.com/TomRoush/PdfBox-Android
+Based on Apache PDFBox, The Apache Software Foundation
+https://pdfbox.apache.org/
+
+Tesseract4Android, Adaptech and contributors
+https://github.com/adaptech-cz/Tesseract4Android
+Tesseract OCR and Arabic and English fast language data
+https://github.com/tesseract-ocr/tessdata_fast
+
+No external generative model weights are included.

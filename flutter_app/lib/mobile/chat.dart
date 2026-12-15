@@ -4,6 +4,10 @@ extension Conversation on _Home {
   Future<void> ask() async {
     final text = input.text.trim();
     if (text.isEmpty || busy) return;
+    if (text.length > 1500) {
+      notice('اختصر الرسالة قليلًا. بعض الرموز تحتاج مساحة إضافية.');
+      return;
+    }
     FocusManager.instance.primaryFocus?.unfocus();
     await run(
       llm ? 'النموذج يكتب على الهاتف…' : 'مراجعة طلبك',

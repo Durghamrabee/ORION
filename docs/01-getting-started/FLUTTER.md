@@ -21,8 +21,7 @@ python -m orion --rpc --system process, closes stdin, reads bounded JSON stdout.
 No shell, arbitrary method, unreviewed model tool, or automatic microphone/screen.
 The local UI and OS account are trusted, not a remote authorization boundary.
 The rules planner is used; optional Ollama/OpenAI planner still available through
-the original CLI/Tkinter. Mobile layout is responsive but Android/iOS connection
-is intentionally disconnected: no mobile build, secure pairing or remote API yet.
+the original CLI/Tkinter. Android now has a [standalone client](ANDROID_AR.md) with optional TLS pairing. iOS is unsupported.
 Screenshot preview is a bounded in-memory JPEG and optional OCR of the same
 capture; no cloud upload. Native device tests still required.
 CI tests widgets, real Python round-trip, analyze and Windows release build.
