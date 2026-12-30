@@ -1,49 +1,64 @@
-# ORION / Ω — Personal Intelligence System
+# ORION · Personal desktop assistant
 
-**1.0.0 RC1** · Flutter/Dart desktop · Python core · SQLite · Local-first
+**1.0.0 RC1** · Windows desktop · Flutter and Dart · Python · SQLite
 
-ORION is a personal desktop assistant with an offline rule-based planner, memory,
-tasks, goals, reminders, approved execution, local system inspection, and opt-in
-voice, screen and desktop adapters. The current Windows x64 Flutter build passed
-automated analysis, widget/IPC tests and release packaging. Native device acceptance
-on the owner's computer is still pending.
+ORION turns a request into a plan you can inspect before it changes local data. Its built-in rules handle notes, tasks, reminders and goals offline. Voice, screen capture and language models are optional.
+
+[Windows setup](#01--start-here) · [دليل التشغيل](docs/01-getting-started/START_AR.md) · [Architecture](docs/02-architecture/architecture.md) · [Test record](docs/04-releases/VERIFICATION.md)
+
+## A task from request to review
+
+Try **اضف مهمة مراجعة أوريون** in the command center. The example asks ORION to add a task. The preview should show what will be written before the user approves it.
+
+```mermaid
+flowchart TD
+  A["Desktop request"] --> B["Python planner"]
+  B --> C["Review proposed changes"]
+  C --> D["Simulate and roll back"]
+  D --> E{"Approve this plan?"}
+  E -->|No| F["Leave the task list unchanged"]
+  E -->|Yes| G["Recheck permissions and apply the change"]
+  G --> H["Review the saved task in SQLite"]
+```
+
+For the separate [Missions queue](docs/02-architecture/missions.md), staging creates a pending job after a successful rehearsal. The user reviews and approves the queued job separately. **Run one** processes the next eligible approved job in queue order. Check the queue before running it.
+
+| Component | What to inspect |
+| --- | --- |
+| [Flutter interface](flutter_app/README.md) | Command entry, plan review and communication with the local Python process |
+| [Python core](orion/README.md) | Request routing, permissions and command handling |
+| [Storage](orion/memory.py) | SQLite transactions and persistence |
+| [Regression tests](tests/README.md) | Suites covering the core, planning, runtime and integration |
+
+The [documented RC1 baseline](docs/04-releases/VERIFICATION.md) passed Python and Flutter automation and Windows packaging. Microphone, speech, screen capture and application launch checks on the target PC remain pending.
 
 ## 01 · Start here
 
 | Step | Action |
 | --- | --- |
 | 1 | Install Python 3.10 or 3.12 with pip and Tcl/Tk. |
-| 2 | Download/clone this private repository with your authorized GitHub account. |
+| 2 | Clone the [public repository](https://github.com/Durghamrabee/ORION) or extract its source ZIP. |
 | 3 | Run [Setup-ORION.cmd](Setup-ORION.cmd). |
-| 4 | Run [Start-ORION.cmd](Start-ORION.cmd) for the Tk fallback, or [Start-ORION-Flutter.cmd](Start-ORION-Flutter.cmd) for Flutter development. |
+| 4 | Run [Start-ORION.cmd](Start-ORION.cmd) for the Tk fallback, or [Start-ORION-Flutter.cmd](Start-ORION-Flutter.cmd) for Flutter development after installing the [Flutter and Visual Studio prerequisites](docs/01-getting-started/FLUTTER.md). |
 | 5 | Run [Check-ORION.cmd](Check-ORION.cmd) to check optional dependencies. |
 
-For the compiled Flutter executable, download the **ORION-Flutter-Windows**
-artifact from [the verified build](https://github.com/Durghamrabee/ORION/actions/runs/49263248938).
+The [reference build](https://github.com/Durghamrabee/ORION/actions/runs/49263248938) lists the **ORION-Flutter-Windows** artifact. GitHub requires sign-in for artifact downloads, and availability is time-limited.
 Extract the entire archive, set ORION_PYTHON to an absolute path to the Python
 interpreter with ORION installed, then run Launch-ORION.cmd in the extracted folder.
-It is not a standalone installer. See [Flutter setup](docs/01-getting-started/FLUTTER.md).
-For Arabic instructions: [دليل التشغيل](docs/01-getting-started/START_AR.md).
+This archive requires a separate Python core. See [Flutter setup](docs/01-getting-started/FLUTTER.md).
+For Arabic instructions, see [دليل التشغيل](docs/01-getting-started/START_AR.md).
 
 See [Windows installer RC1](docs/01-getting-started/INSTALLER.md) for the bundled installer workflow and verification requirements.
 
 ## 02 · Repository map
 
-```text
-ORION/
-├── orion/          Python package (core, storage, cognition, adapters)
-├── flutter_app/    Dart UI, process transport and Flutter tests
-├── scripts/        Windows setup, launch and distribution utilities
-├── installer/      Bundled Windows installer and acceptance scripts
-├── tests/          Ordered Python regression suites
-├── benchmarks/     Core and cognitive measurements
-├── docs/           Numbered documentation and release history
-├── .github/        CI workflows
-├── *.cmd           Backward-compatible Windows entry points
-├── pyproject.toml  Python package metadata and dependencies
-├── MANIFEST.in     Source distribution contents
-└── config.example.json
-```
+| Location | Contents |
+| --- | --- |
+| [orion](orion/) and [flutter_app](flutter_app/) | Python package and Dart desktop client |
+| [scripts](scripts/) and [installer](installer/) | Setup, launch, distribution and installer checks |
+| [tests](tests/) and [benchmarks](benchmarks/) | Regression tests and performance measurements |
+| [docs](docs/) and [workflows](.github/workflows/) | Guides, version history and continuous integration |
+| [pyproject.toml](pyproject.toml) and [config.example.json](config.example.json) | Package metadata, dependencies and sample settings |
 
 ## 03 · Documentation in reading order
 
@@ -80,6 +95,6 @@ Back up the database before upgrades. Do not store passwords in ordinary notes.
 
 [Changelog](docs/04-releases/CHANGELOG.md) · [Acceptance checklist](docs/04-releases/RELEASE_CHECKLIST.md)
 
-[Mission staging and review](docs/02-architecture/missions.md): prepare, rehearse, stage, review, approve and run one local job explicitly.
-
 [Engineering & AI Lab](lab/README.md) — separate development area for local model profiles, deterministic engineering tools and model sanity checks.
+
+[Engineering portfolio](https://github.com/Durghamrabee)
